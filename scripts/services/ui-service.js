@@ -1,3 +1,5 @@
+import { ThemeService } from "./theme-service.js";
+
 /**
  * ClueBook Universal UI & Interaction Service.
  * Centralizes floating dropdown menus, color conversions, and common UI helpers.
@@ -113,6 +115,7 @@ export class UIService {
 
     menu.appendChild(list);
     document.body.appendChild(menu);
+    ThemeService.applyToElement(menu);
 
     // Position menu relative to target with boundary clamping
     const rect = target.getBoundingClientRect();

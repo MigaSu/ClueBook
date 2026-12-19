@@ -1,4 +1,5 @@
 import { TimeService } from "../services/time-service.js";
+import { ThemeService } from "../services/theme-service.js";
 import { TextEnrichmentService } from "../services/text-enrichment-service.js";
 import { WorkspaceRepository } from "../services/workspace-repository.js";
 import { WorkspaceAccessService } from "../services/workspace-access-service.js";
@@ -28,7 +29,7 @@ export const ClueBookIntegrationActionsMixin = (Base) => class extends Base {
     
     let contentHTML = `<div class="cb-overlay-inner color-${rawEntry.color || 'yellow'}">`;
     
-    const showPortraits = this.getSettings()?.features?.showCardPortraits !== false;
+    const showPortraits = Boolean(this.getSettings()?.features?.showCardPortraits);
     const portraitSrc = (showPortraits && (sourceTab === "npc" || sourceTab === "locations") && this._resolveCardPortrait)
       ? await this._resolveCardPortrait(rawEntry, sourceTab, true)
       : "";
@@ -192,6 +193,7 @@ export const ClueBookIntegrationActionsMixin = (Base) => class extends Base {
     overlay.onclick = closeLightbox;
     document.addEventListener('keydown', onKeyDown);
     document.body.appendChild(overlay);
+    ThemeService.applyToElement(overlay, this.state.activeWorkspace);
 
     requestAnimationFrame(() => {
       overlay.style.opacity = '1';
@@ -259,6 +261,7 @@ export const ClueBookIntegrationActionsMixin = (Base) => class extends Base {
     menu.replaceChildren(...new DOMParser().parseFromString(rawHTML, "text/html").body.childNodes);
 
     document.body.appendChild(menu);
+    ThemeService.applyToElement(menu, this.state.activeWorkspace);
     menu.style.left = `${event.clientX}px`;
     menu.style.top = `${event.clientY}px`;
 

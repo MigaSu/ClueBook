@@ -33,7 +33,7 @@
   background: rgba(0,0,0,0.4);
 }
 .cluebook-window .cluebook-entry .entry-controls .btn-pin.active {
-  background: #7b61ff; /* Premium violet for lock */
+  background: var(--cb-accent, #7b61ff); /* Premium accent for lock */
 }
 .cluebook-window .cluebook-entry.linking-source {
   box-shadow: 0 0 15px #ff5252, inset 0 0 10px rgba(255,0,0,0.2) !important;

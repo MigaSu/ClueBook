@@ -408,6 +408,10 @@
       "AboutSubtitle": "Modern investigation board & tracking",
       "AccentColor": "Couleur d'accentuation",
       "BoardExplicitLinks": "Sur le tableau : Afficher les liens directs",
+      "BoardTheme": "Thème du tableau",
+      "BoardThemeCreatorOnly": "Seul le créateur du tableau peut modifier son thème.",
+      "BoardThemeHint": "Définissez un thème par défaut pour ce tableau partagé. Les joueurs peuvent le surcharger localement.",
+      "BoardThemeInherit": "Personnel (aucune surcharge)",
       "BtnActor": "Fiche de personnage",
       "BtnBoard": "Envoyer au tableau / Épingler",
       "BtnDelete": "Supprimer l'entrée",
@@ -425,6 +429,7 @@
       "CategoryInteraction": "Interaction",
       "CategoryTabs": "Visibilité des onglets",
       "CategoryTabsHint": "Activez ou désactivez les catégories de contenu pour ce tableau.",
+      "CategoryTheme": "Thème du tableau",
       "CategoryTrackerWidget": "Widget de suivi",
       "CategoryWindow": "Apparence de la fenêtre",
       "ClearSearch": "Effacer la recherche",
@@ -439,6 +444,7 @@
       "EnablePhotoTilt": "Inclinaison aléatoire des photos",
       "EnableTracker": "Activer le suivi (et ses boutons)",
       "Export": "Exporter",
+      "FollowBoardTheme": "Utiliser le thème du tableau partagé",
       "GalleryAlwaysBelow": "Images en arrière-plan",
       "HighlightDuration": "Durée de la surbrillance (sec)",
       "HoverDelay": "Délai de survol (ms)",
@@ -469,12 +475,14 @@
       "ShowTabBadges": "Afficher les compteurs sur les onglets",
       "ShowTagsOnCards": "Afficher les tags sur les cartes",
       "ShowTagsSys": "Afficher le système de tags",
+      "ThemePreset": "Thème visuel",
       "Title": "Paramètres",
       "UIMode": "Placement des outils",
       "UIModeControls": "Contrôles de scène Foundry (Panneau gauche)",
       "UIModeWidget": "Widget flottant (FAB)",
       "UpLeft": "Haut et Gauche ↖️",
       "UpRight": "Haut et Droite ↗️",
+      "UseCustomAccent": "Utiliser une couleur d'accentuation personnalisée",
       "WidgetColor": "Couleur du widget 1",
       "WidgetColor2": "Couleur du widget 2",
       "WidgetPositionsReset": "La position des widgets a été réinitialisée."
@@ -514,6 +522,33 @@
       "SecretHint": "Visible uniquement pour le MJ",
       "TagName": "Nom du tag",
       "Title": "Gestionnaire de tags"
+    },
+    "Themes": {
+      "ActiveFromBoard": "Tableau",
+      "Cthulhu": {
+        "Desc": "Carte astrale, parchemin humide & jade occulte",
+        "Name": "Grimoire Occulte"
+      },
+      "Cyber": {
+        "Desc": "HUD tactique, holo-cartes néon & grille radar",
+        "Name": "Cyber Terminal"
+      },
+      "Default": {
+        "Desc": "Verre sombre moderne",
+        "Name": "Défaut"
+      },
+      "Fantasy": {
+        "Desc": "Parchemin enluminé, sceaux de cire & carte ancienne",
+        "Name": "Grimoire Fantastique"
+      },
+      "Noir": {
+        "Desc": "Tableau en liège, dossiers d'archive & machine à écrire",
+        "Name": "Détective 1920"
+      },
+      "Steampunk": {
+        "Desc": "Plan bleu, laiton riveté & engrenages",
+        "Name": "Steampunk Laiton"
+      }
     },
     "Time": {
       "At": "Strictement À",

@@ -2,6 +2,26 @@
 
 All notable changes, refactoring, and bug fixes are documented in this file.
 
+## [2.2.0] - 2026-12-19
+
+### 🎨 Atmospheric Theme Engine & 5 Handcrafted Visual Presets
+* **Hybrid Theme Architecture (`ThemeService` & `styles/themes.css`):** Added a full theming engine supporting personal theme preferences and shared board themes controlled by the board creator (`creatorId`, "Follow shared board theme").
+* **Visual Theme Picker & Custom Accent Toggle:** Added a visual preset grid in Settings with live texture preview swatches, plus a dedicated `useCustomAccent` toggle preserving custom accent compatibility.
+* **Global UI Propagation:** Themes apply consistently across the main ClueBook window, edit dialog, tag manager, date picker, scene action dialog, hover popovers, context menus, mention dropdown, tracker widget, 3D share overlay, and floating FAB carousel.
+
+### 🖼️ Custom Seamless Board Textures & Minimalist Icon Packs (`assets/themes/`)
+* **Optimized Art Assets (79 files, ~1.1 MB total):** Replaced stock icons and synthetic CSS patterns with cohesive custom seamless board textures and minimalist icon sets (sidebar tabs, search group headers, folders, dead-NPC seals, main FAB emblem, and full radial carousel) across all 5 presets:
+  * **Noir 1920s (`noir`):** Warm aged corkboard and crisp flat-vector brass/sepia icons with chalk-ivory board selection.
+  * **Call of Cthulhu (`cthulhu`):** Damp coastal slate and stark minimalist occult relics with seafoam-jade board selection.
+  * **Fantasy (`fantasy`):** Flat-lit cartographic parchment map and medieval RPG icons with warm gold-cream board selection.
+  * **Steampunk (`steampunk`):** Prussian-blue engineering blueprint and Victorian industrial icons with brass-gold board selection.
+  * **Cyberpunk / Sci-Fi (`cyber`):** Obsidian carbon PCB substrate and sharp tactical HUD icons with electric ice-cyan board selection.
+* **Clean Minimalist Styling:** Removed cluttering decorative CSS corner brackets, fake tapes/stains, and harsh active-tab glows across every preset.
+
+### 🌐 Localization & Bug Fixes
+* **Full 4-Language Localization:** Added complete `en`, `ru`, `de`, and `fr` translations for all theme presets and settings with 100% key parity.
+* **Consistent Portrait Visibility (Issue #13):** Normalized `showCardPortraits` checks across grid, board, list, compact views, hover popovers, and 3D share overlays so NPC and Location portraits respect the setting uniformly while keeping Gallery images visible.
+
 ## [2.1.1] - 2026-11-08
 
 ### 🖱️ Input Focus Fix & Whiteboard Event Isolation

@@ -1,4 +1,5 @@
 import { TimeService } from "./services/time-service.js";
+import { ThemeService } from "./services/theme-service.js";
 
 export class ClueBookDatePicker {
   /**
@@ -51,7 +52,7 @@ export class ClueBookDatePicker {
     const content = await renderTpl("modules/ClueBook/templates/date-picker.hbs", templateData);
 
     return new Promise((resolve) => {
-      new foundry.applications.api.DialogV2({
+      const dlg = new foundry.applications.api.DialogV2({
         window: { title: title },
         content: content,
         classes: ["cb-date-picker-dialog"],
@@ -84,7 +85,11 @@ export class ClueBookDatePicker {
           }
         ],
         rejectClose: false
-      }).render(true);
+      });
+      dlg.addEventListener("render", () => {
+        if (dlg.element) ThemeService.applyToElement(dlg.element);
+      });
+      dlg.render(true);
     });
   }
 }

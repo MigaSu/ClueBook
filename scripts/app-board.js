@@ -2,6 +2,7 @@ import { ClueBookEditDialog } from "./edit-dialog.js";
 import { assignDeletion, getRandomPhotoTilt, isEntryTab } from "./data-models.js";
 import { WorkspaceRepository } from "./services/workspace-repository.js";
 import { WorkspaceAccessService } from "./services/workspace-access-service.js";
+import { ThemeService } from "./services/theme-service.js";
 
 export const ClueBookBoardMixin = (Base) => class extends Base {
   _setupBoardInteractivity(html) {
@@ -989,6 +990,7 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
 
     menu.replaceChildren(...new DOMParser().parseFromString(rawHTML, "text/html").body.childNodes);
     document.body.appendChild(menu);
+    ThemeService.applyToElement(menu, this.state.activeWorkspace);
 
     menu.style.left = `${ev.clientX}px`;
     menu.style.top = `${ev.clientY}px`;
@@ -1245,6 +1247,7 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
     menu.replaceChildren(...new DOMParser().parseFromString(rawHTML, "text/html").body.childNodes);
 
     document.body.appendChild(menu);
+    ThemeService.applyToElement(menu, this.state.activeWorkspace);
 
     menu.style.left = `${ev.clientX}px`;
     menu.style.top = `${ev.clientY}px`;

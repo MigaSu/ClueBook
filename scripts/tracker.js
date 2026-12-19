@@ -1,5 +1,6 @@
 import { TrackerService } from "./services/tracker-service.js";
 import { TimeService } from "./services/time-service.js";
+import { ThemeService } from "./services/theme-service.js";
 import { TextEnrichmentService } from "./services/text-enrichment-service.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -67,6 +68,7 @@ export class TrackerWidget extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender(context, options);
     const widget = this.element;
     if (!widget) return;
+    ThemeService.applyToElement(widget);
 
     const savedPos = game.user.getFlag("ClueBook", "trackerWidgetPos") || { left: Math.round(window.innerWidth / 2 + 100), top: 200 };
     const maxLeft = Math.max(0, window.innerWidth - (widget.offsetWidth || 320) - 10);

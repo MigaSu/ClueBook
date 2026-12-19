@@ -7,9 +7,49 @@
     <div class="settings-grid">
       <div class="settings-card">
         <h3><i class="fas fa-paint-brush"></i> {{localize "CLUEBOOK.Settings.CategoryWindow"}}</h3>
-        <div class="setting-row">
+        <div class="cb-theme-picker-section">
+          <label class="cb-theme-picker-label">{{localize "CLUEBOOK.Settings.ThemePreset"}}</label>
+          <div class="cb-theme-grid">
+            {{#each availableThemes}}
+              <div role="button" tabindex="0" class="cb-theme-card {{#if this.isSelected}}is-selected{{/if}} {{#if this.isBoardActive}}is-board-active{{/if}}" data-theme-preset="{{this.id}}">
+                {{#if this.isBoardActive}}
+                  <span class="cb-theme-badge">{{localize "CLUEBOOK.Themes.ActiveFromBoard"}}</span>
+                {{else if this.isSelected}}
+                  <span class="cb-theme-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                {{/if}}
+                <div class="cb-theme-swatch" style="background: {{this.preview.bg}}; border-color: {{this.preview.border}};">
+                  <span class="cb-theme-swatch-sidebar" style="background: {{this.preview.sidebar}};"></span>
+                  <div class="cb-theme-swatch-canvas">
+                    <span class="cb-theme-swatch-card is-primary" style="background: {{this.preview.card}};"></span>
+                    <span class="cb-theme-swatch-card is-secondary" style="background: {{this.preview.card2}};"></span>
+                  </div>
+                  <span class="cb-theme-swatch-accent" style="background: {{this.preview.accent}};"></span>
+                </div>
+                <div class="cb-theme-card-meta">
+                  <span class="cb-theme-card-name"><i class="{{this.icon}}"></i> {{this.name}}</span>
+                  <span class="cb-theme-card-desc">{{this.description}}</span>
+                </div>
+              </div>
+            {{/each}}
+          </div>
+        </div>
+        <div class="setting-row flex-checkbox">
+          <label for="cb-sw-follow-board-theme">{{localize "CLUEBOOK.Settings.FollowBoardTheme"}}</label>
+          <div class="cb-toggle">
+            <input type="checkbox" class="setting-input" id="cb-sw-follow-board-theme" data-key="theme.followBoardTheme" {{#if settings.theme.followBoardTheme}}checked{{/if}}>
+            <label for="cb-sw-follow-board-theme"></label>
+          </div>
+        </div>
+        <div class="setting-row flex-checkbox">
+          <label for="cb-sw-custom-accent">{{localize "CLUEBOOK.Settings.UseCustomAccent"}}</label>
+          <div class="cb-toggle">
+            <input type="checkbox" class="setting-input" id="cb-sw-custom-accent" data-key="theme.useCustomAccent" {{#if settings.theme.useCustomAccent}}checked{{/if}}>
+            <label for="cb-sw-custom-accent"></label>
+          </div>
+        </div>
+        <div class="setting-row cb-accent-row {{#unless settings.theme.useCustomAccent}}is-disabled{{/unless}}">
           <label>{{localize "CLUEBOOK.Settings.AccentColor"}}</label>
-          <input type="color" class="setting-input" data-key="theme.accent" value="{{settings.theme.accent}}">
+          <input type="color" class="setting-input" data-key="theme.accent" value="{{settings.theme.accent}}" {{#unless settings.theme.useCustomAccent}}disabled{{/unless}}>
         </div>
         <div class="setting-row">
           <label>{{localize "CLUEBOOK.Settings.Opacity"}}</label>

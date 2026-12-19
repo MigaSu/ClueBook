@@ -175,7 +175,7 @@ export class ClueBookSocket {
         name: boardName,
         folder: folder ? folder.id : null,
         ownership: safeOwnership,
-        flags: { ClueBook: { isWorkspace: true, data: {} } }
+        flags: { ClueBook: { isWorkspace: true, creatorId: targetUserId, data: {} } }
       });
 
       if (journal) {

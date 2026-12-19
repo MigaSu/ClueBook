@@ -108,15 +108,15 @@
 .cb-edit-dialog .cluebook-input:focus,
 .cb-tag-manager .cluebook-input:focus {
   background: rgba(255, 255, 255, 0.15);
-  border-color: var(--cb-primary, #7b61ff);
+  border-color: var(--cb-accent, #7b61ff);
   outline: none;
-  box-shadow: 0 0 0 2px rgba(123, 97, 255, 0.3);
+  box-shadow: 0 0 0 2px rgba(var(--cb-accent-rgb, 123, 97, 255), 0.3);
 }
 
 .cluebook-window .cluebook-input option,
 .cb-edit-dialog .cluebook-input option,
 .cb-tag-manager .cluebook-input option {
-  background: #2a2a35;
+  background: var(--cb-option-bg, #2a2a35);
   color: #fff;
 }
 
@@ -223,9 +223,9 @@
 
 /* --- Board Settings Modal Dialog --- */
 .cluebook-window.cluebook-board-settings-dialog {
-  background: #141724;
-  color: #ffffff;
-  border: 1px solid rgba(123, 97, 255, 0.3);
+  background: var(--cb-dialog-bg, #141724);
+  color: var(--cb-text, #ffffff);
+  border: 1px solid rgba(var(--cb-accent-rgb, 123, 97, 255), 0.3);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
   border-radius: 12px;
   display: flex;
@@ -296,14 +296,14 @@
 .cluebook-window.cluebook-board-settings-dialog .settings-grid::-webkit-scrollbar-thumb,
 .cluebook-window.cluebook-board-settings-dialog .cluebook-custom-scrollbar::-webkit-scrollbar-thumb,
 .cluebook-custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(123, 97, 255, 0.4);
+  background: rgba(var(--cb-accent-rgb, 123, 97, 255), 0.4);
   border-radius: 3px;
 }
 
 .cluebook-window.cluebook-board-settings-dialog .settings-grid::-webkit-scrollbar-thumb:hover,
 .cluebook-window.cluebook-board-settings-dialog .cluebook-custom-scrollbar::-webkit-scrollbar-thumb:hover,
 .cluebook-custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(123, 97, 255, 0.7);
+  background: rgba(var(--cb-accent-rgb, 123, 97, 255), 0.7);
 }
 
 .cluebook-window.cluebook-board-settings-dialog .dialog-buttons,
@@ -334,4 +334,221 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* --- Theme Picker Grid (Settings Tab) --- */
+.cluebook-window .cb-theme-picker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cluebook-window .cb-theme-picker-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cb-text);
+}
+
+.cluebook-window .cb-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 10px;
+}
+
+.cluebook-window .cb-theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--cb-border, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  color: var(--cb-text, #e0e0e0);
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease, background 0.2s ease;
+}
+
+.cluebook-window .cb-theme-card:hover {
+  border-color: var(--cb-border-highlight, rgba(255, 255, 255, 0.3));
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
+}
+
+.cluebook-window .cb-theme-card:focus-visible {
+  outline: 2px solid var(--cb-accent, #7b61ff);
+  outline-offset: 2px;
+}
+
+.cluebook-window .cb-theme-card.is-selected {
+  border-color: var(--cb-accent, #7b61ff);
+  box-shadow: 0 0 0 1px var(--cb-accent, #7b61ff), 0 0 12px var(--cb-accent-glow, rgba(123, 97, 255, 0.4));
+  background: rgba(var(--cb-accent-rgb, 123, 97, 255), 0.14);
+}
+
+.cluebook-window .cb-theme-card.is-board-active {
+  box-shadow: 0 0 0 1px var(--cb-accent, #7b61ff), 0 0 16px rgba(var(--cb-accent-rgb, 123, 97, 255), 0.35);
+}
+
+.cluebook-window .cb-theme-swatch {
+  position: relative;
+  height: 46px;
+  display: flex;
+  align-items: stretch;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.cluebook-window .cb-theme-swatch-sidebar {
+  width: 12px;
+  flex: 0 0 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cluebook-window .cb-theme-swatch-canvas {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.cluebook-window .cb-theme-card[data-theme-preset="noir"] .cb-theme-swatch-canvas {
+  background-image:
+    linear-gradient(rgba(18, 12, 8, 0.3), rgba(18, 12, 8, 0.42)),
+    url("../assets/themes/noir/board-cork.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.cluebook-window .cb-theme-card[data-theme-preset="cthulhu"] .cb-theme-swatch-canvas {
+  background-image:
+    linear-gradient(rgba(8, 16, 15, 0.32), rgba(8, 16, 15, 0.44)),
+    url("../assets/themes/cthulhu/board-slate.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.cluebook-window .cb-theme-card[data-theme-preset="fantasy"] .cb-theme-swatch-canvas {
+  background-image:
+    linear-gradient(rgba(32, 18, 8, 0.28), rgba(32, 18, 8, 0.4)),
+    url("../assets/themes/fantasy/board-map.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.cluebook-window .cb-theme-card[data-theme-preset="steampunk"] .cb-theme-swatch-canvas {
+  background-image:
+    linear-gradient(rgba(10, 22, 34, 0.28), rgba(10, 22, 34, 0.42)),
+    url("../assets/themes/steampunk/board-blueprint.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.cluebook-window .cb-theme-card[data-theme-preset="cyber"] .cb-theme-swatch-canvas {
+  background-image:
+    linear-gradient(rgba(4, 10, 18, 0.28), rgba(4, 10, 18, 0.42)),
+    url("../assets/themes/cyber/board-pcb.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.cluebook-window .cb-theme-swatch-card {
+  width: 24px;
+  height: 22px;
+  border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.cluebook-window .cb-theme-swatch-card.is-primary {
+  transform: rotate(-4deg);
+}
+
+.cluebook-window .cb-theme-swatch-card.is-secondary {
+  width: 20px;
+  height: 18px;
+  transform: rotate(5deg);
+  opacity: 0.9;
+}
+
+.cluebook-window .cb-theme-swatch-accent {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+}
+
+.cluebook-window .cb-theme-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cluebook-window .cb-theme-card-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cb-text, #e0e0e0);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cluebook-window .cb-theme-card-desc {
+  font-size: 10.5px;
+  color: var(--cb-text-muted, #8b8b99);
+  line-height: 1.28;
+}
+
+.cluebook-window .cb-theme-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  background: var(--cb-accent, #7b61ff);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+
+.cluebook-window .cb-theme-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--cb-accent, #7b61ff);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+
+.cluebook-window .cb-accent-row.is-disabled {
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+
+.cluebook-window .cb-accent-row.is-disabled input[type="color"] {
+  cursor: not-allowed;
 }

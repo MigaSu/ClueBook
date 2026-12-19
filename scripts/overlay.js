@@ -1,5 +1,6 @@
 import { WorkspaceRepository } from "./services/workspace-repository.js";
 import { WorkspaceAccessService } from "./services/workspace-access-service.js";
+import { ThemeService } from "./services/theme-service.js";
 
 export class ClueBookOverlay {
   static init() {
@@ -104,6 +105,7 @@ export class ClueBookOverlay {
     };
 
     document.body.appendChild(backdrop);
+    ThemeService.applyToElement(backdrop);
 
     card.querySelectorAll("a.content-link").forEach(link => {
       link.addEventListener("click", async (ev) => {

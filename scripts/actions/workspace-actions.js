@@ -2,6 +2,7 @@ import { ENTRY_TABS, isEntryTab, sanitizeEntryForStorage } from "../data-models.
 import { WorkspaceRepository } from "../services/workspace-repository.js";
 import { WorkspaceAccessService } from "../services/workspace-access-service.js";
 import { TimeService } from "../services/time-service.js";
+import { ThemeService } from "../services/theme-service.js";
 import { TextEnrichmentService } from "../services/text-enrichment-service.js";
 
 export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
@@ -108,6 +109,30 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
     }
 
     const isPersonal = targetInfo.kind === "personal" || targetInfo.kind === "playerPersonal";
+    const isCreator = WorkspaceRepository.isBoardCreator(wsId, game.user);
+
+    let boardThemeHTML = '';
+    if (!isPersonal && journal) {
+      const currentBoardPreset = settingsObj.theme?.boardPreset || "";
+      const themeOptionsHTML = [
+        `<option value="" ${currentBoardPreset === "" ? "selected" : ""}>${game.i18n.localize("CLUEBOOK.Settings.BoardThemeInherit")}</option>`,
+        ...ThemeService.getAvailableThemes().map(t => `<option value="${t.id}" ${currentBoardPreset === t.id ? "selected" : ""}>${t.name}</option>`)
+      ].join("");
+
+      boardThemeHTML = `
+          <!-- Board Theme -->
+          <div class="settings-card">
+            <h3><i class="fas fa-palette"></i> ${game.i18n.localize("CLUEBOOK.Settings.CategoryTheme")}</h3>
+            <p style="font-size:12px; color:var(--cb-text-muted); margin:0 0 10px 0;">${game.i18n.localize(isCreator ? "CLUEBOOK.Settings.BoardThemeHint" : "CLUEBOOK.Settings.BoardThemeCreatorOnly")}</p>
+            <div class="setting-row">
+              <label>${game.i18n.localize("CLUEBOOK.Settings.BoardTheme")}</label>
+              <select name="theme_boardPreset" class="setting-input cluebook-input" style="flex: 0 0 auto; max-width: 60%;" ${isCreator ? "" : "disabled"}>
+                ${themeOptionsHTML}
+              </select>
+            </div>
+          </div>
+      `;
+    }
 
     let accessHTML = '';
     if (!isPersonal && journal) {
@@ -157,6 +182,8 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
             </div>
             ${accessHTML}
           </div>
+
+          ${boardThemeHTML}
 
           <!-- Card Action Buttons Customization -->
           <div class="settings-card">
@@ -317,7 +344,7 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
       </div>
     `;
 
-    new foundry.applications.api.DialogV2({
+    const dialog = new foundry.applications.api.DialogV2({
       classes: ["cluebook-window", "cluebook-board-settings-dialog"],
       window: { 
         title: game.i18n.localize("CLUEBOOK.AppActions.BoardSettings"),
@@ -370,6 +397,9 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
                 },
                 theme: {
                   ...(settingsObj.theme || {}),
+                  boardPreset: isCreator
+                    ? (form.querySelector('select[name="theme_boardPreset"]')?.value ?? "")
+                    : (settingsObj.theme?.boardPreset ?? ""),
                   hoverHighlight: form.querySelector('input[name="theme_hoverHighlight"]')?.checked ?? (settingsObj.theme?.hoverHighlight ?? true),
                   hoverDelay: parseInt(form.querySelector('input[name="theme_hoverDelay"]')?.value) || (settingsObj.theme?.hoverDelay ?? 1000),
                   highlightDuration: parseInt(form.querySelector('input[name="theme_highlightDuration"]')?.value) || (settingsObj.theme?.highlightDuration ?? 2)
@@ -430,6 +460,7 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
                   if (menu) widget._buildMenu(currentSettings, menu);
                 }
 
+                ThemeService.syncAllRoots(this.state.activeWorkspace);
                 this.render({ parts: ["tabs", "content"] });
               } catch(err) {
                 console.error("ClueBook | Error saving board settings:", err);
@@ -444,7 +475,11 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
         }
       ],
       rejectClose: false
-    }).render(true);
+    });
+    dialog.addEventListener("render", () => {
+      if (dialog.element) ThemeService.applyToElement(dialog.element, wsId);
+    });
+    dialog.render(true);
   }
 
   static async _onDeleteWorkspace(event, target) {

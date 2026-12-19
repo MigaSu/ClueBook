@@ -3,6 +3,7 @@ import { ClueBookDatePicker } from "./date-picker.js";
 import { ClueBookEditDialog } from "./edit-dialog.js";
 import { isEntryTab, resolveCropParams } from "./data-models.js";
 import { UndoService } from "./services/undo-service.js";
+import { ThemeService } from "./services/theme-service.js";
 import { TimeService } from "./services/time-service.js";
 import { TextEnrichmentService } from "./services/text-enrichment-service.js";
 import { UIService } from "./services/ui-service.js";
@@ -72,13 +73,14 @@ class SceneActionDialog extends ApplicationV2 {
     const scene = this.scene;
     if (!scene) return;
 
-    html.style.background = "rgba(26, 26, 36, 0.95)";
+    html.style.background = "rgba(var(--cb-bg-rgb, 26, 26, 36), 0.95)";
     html.style.backdropFilter = "blur(12px)";
     html.style.webkitBackdropFilter = "blur(12px)";
-    html.style.border = "1px solid rgba(255,255,255,0.1)";
+    html.style.border = "1px solid var(--cb-border, rgba(255,255,255,0.1))";
     html.style.boxShadow = "0 10px 30px rgba(0,0,0,0.8)";
-    html.style.color = "#fff";
+    html.style.color = "var(--cb-text, #fff)";
     html.style.borderRadius = "8px";
+    ThemeService.applyToElement(html);
 
     const header = html.querySelector('.window-header');
     if (header) {
@@ -342,6 +344,9 @@ export class ClueBookApp extends BaseApp {
     },
     theme: {
       defaultWorkspace: "personal",
+      preset: "default",
+      followBoardTheme: true,
+      useCustomAccent: false,
       accent: "#7b61ff",
       widgetColor: "#7b61ff",
       widgetColor2: "#4527a0",
@@ -388,6 +393,7 @@ export class ClueBookApp extends BaseApp {
     const widget = { ...defaults.widget, ...(localSettings.widget || {}) };
 
     if (target.isShared && wsSettings.theme) {
+      if (wsSettings.theme.boardPreset !== undefined) theme.boardPreset = wsSettings.theme.boardPreset;
       if (wsSettings.theme.linkColor !== undefined) theme.linkColor = wsSettings.theme.linkColor;
       if (wsSettings.theme.linkStyle !== undefined) theme.linkStyle = wsSettings.theme.linkStyle;
       if (wsSettings.theme.snapToGrid !== undefined) theme.snapToGrid = wsSettings.theme.snapToGrid;
@@ -395,6 +401,15 @@ export class ClueBookApp extends BaseApp {
       if (wsSettings.theme.hoverDelay !== undefined) theme.hoverDelay = wsSettings.theme.hoverDelay;
       if (wsSettings.theme.highlightDuration !== undefined) theme.highlightDuration = wsSettings.theme.highlightDuration;
     }
+
+    const resolvedTheme = ThemeService.resolveTheme(this.state.activeWorkspace);
+    theme.preset = resolvedTheme.personalPreset;
+    theme.boardPreset = resolvedTheme.boardPreset;
+    theme.resolvedPreset = resolvedTheme.id;
+    theme.followBoardTheme = resolvedTheme.followBoardTheme;
+    theme.useCustomAccent = resolvedTheme.useCustomAccent;
+    theme.isUsingBoardTheme = resolvedTheme.isUsingBoardTheme;
+    theme.effectiveAccent = resolvedTheme.accent;
 
     const defaultColors = { ...defaults.defaultColors, ...(wsSettings.defaultColors || {}) };
     const readOnly = target.isShared ? (wsSettings.readOnly ?? defaults.readOnly) : false;
@@ -698,6 +713,12 @@ export class ClueBookApp extends BaseApp {
     context.isSettings = this.state.activeTab === "settings";
     context.isWorkspaces = this.state.activeTab === "workspaces";
     context.settings = currentSettings;
+    context.resolvedTheme = ThemeService.resolveTheme(this.state.activeWorkspace);
+    context.availableThemes = ThemeService.getAvailableThemes().map(t => ({
+      ...t,
+      isSelected: t.id === context.resolvedTheme.personalPreset,
+      isBoardActive: context.resolvedTheme.isUsingBoardTheme && t.id === context.resolvedTheme.boardPreset
+    }));
     context.isGM = game.user.isGM;
     this.state.isReadOnly = Boolean(this.state.isZenMode || (context.isShared && context.settings.readOnly && !context.isGM));
     context.isReadOnly = this.state.isReadOnly;
@@ -1329,15 +1350,6 @@ export class ClueBookApp extends BaseApp {
 
     const html = this.element;
 
-    // Live update the widget color if it exists
-    const widget = document.getElementById("cluebook-widget");
-    if (widget) {
-      const widgetColor = this.getSettings()?.theme?.widgetColor || this.getSettings()?.theme?.accent || "#7b61ff";
-      const widgetColor2 = this.getSettings()?.theme?.widgetColor2 || "#4527a0";
-      widget.style.setProperty('--cb-widget-color', widgetColor);
-      widget.style.setProperty('--cb-widget-color2', widgetColor2);
-    }
-
     // Make sure the application window can receive keyboard focus
     if (!html.hasAttribute('tabindex')) {
       html.setAttribute('tabindex', '-1');
@@ -1461,16 +1473,9 @@ export class ClueBookApp extends BaseApp {
       html.style.overflow = "";
     }
 
-    // Apply aesthetics globally
-    html.style.setProperty('--cb-bg-glass', `rgba(26, 26, 36, ${settings.theme.opacity / 100})`);
-    html.style.setProperty('--cb-accent', settings.theme.accent);
-    const hex = settings.theme.accent.replace('#', '');
-    if (hex.length === 6) {
-      const r = parseInt(hex.substring(0, 2), 16);
-      const g = parseInt(hex.substring(2, 4), 16);
-      const b = parseInt(hex.substring(4, 6), 16);
-      html.style.setProperty('--cb-accent-glow', `rgba(${r}, ${g}, ${b}, 0.4)`);
-    }
+    // Apply resolved theme and aesthetics across all mounted ClueBook roots
+    const resolvedTheme = ThemeService.syncAllRoots(this.state.activeWorkspace);
+    ThemeService.applyToElement(html, resolvedTheme);
 
     if (this.state.activeTab === "settings") {
       this._bindSettingsListeners(html);
@@ -1918,6 +1923,10 @@ export class ClueBookApp extends BaseApp {
         await WorkspaceRepository.updatePaths(this.state.activeWorkspace, { [flagPath]: value });
       }
 
+      if (key.startsWith('theme.')) {
+        ThemeService.syncAllRoots(this.state.activeWorkspace);
+      }
+
       const widget = document.getElementById("cluebook-widget");
       if (widget && widget._buildMenu) {
         const currentSettings = this.getSettings();
@@ -1927,6 +1936,26 @@ export class ClueBookApp extends BaseApp {
 
       this.render({ parts: ["tabs", "content"] });
     };
+
+    html.querySelectorAll('.cb-theme-card[data-theme-preset]').forEach(card => {
+      const selectPreset = (el) => {
+        const presetId = el?.dataset?.themePreset;
+        if (!presetId) return;
+        const contentPane = html.querySelector('.cluebook-content');
+        if (contentPane) this._savedScrollPos = contentPane.scrollTop;
+        saveSetting('personal', 'theme.preset', presetId);
+      };
+      card.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        selectPreset(ev.currentTarget);
+      });
+      card.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectPreset(ev.currentTarget);
+        }
+      });
+    });
 
     html.querySelectorAll('.setting-input').forEach(el => {
       el.addEventListener('change', (ev) => {
@@ -2095,6 +2124,7 @@ export class ClueBookApp extends BaseApp {
       popover.className = 'cb-hover-popover';
       document.body.appendChild(popover);
     }
+    ThemeService.applyToElement(popover, this.state.activeWorkspace);
 
     const showPopover = (targetEl, targetId) => {
       if (!targetId || !targetEl || !targetEl.isConnected) return;
@@ -2176,7 +2206,7 @@ export class ClueBookApp extends BaseApp {
       }
 
       let imageThumb = '';
-      const showPortraitsInPopover = this.getSettings()?.features?.showCardPortraits !== false;
+      const showPortraitsInPopover = Boolean(this.getSettings()?.features?.showCardPortraits);
       let portraitSrc = targetEntry.img || '';
       if (!portraitSrc && targetEntry.actorId) {
         const actor = game.actors?.get(targetEntry.actorId);
@@ -2198,6 +2228,7 @@ export class ClueBookApp extends BaseApp {
       popover.replaceChildren(...new DOMParser().parseFromString(rawHTML, "text/html").body.childNodes);
 
       // Measure dimensions accurately in hidden state
+      ThemeService.applyToElement(popover, this.state.activeWorkspace);
       popover.style.visibility = 'hidden';
       popover.classList.add('is-visible');
 

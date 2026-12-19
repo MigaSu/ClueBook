@@ -3,6 +3,7 @@ import { ClueBookSocket } from "./socket.js";
 import { ClueBookOverlay } from "./overlay.js";
 import { TrackerWidget } from "./tracker.js";
 import { TimeService } from "./services/time-service.js";
+import { ThemeService } from "./services/theme-service.js";
 import { TextEnrichmentService } from "./services/text-enrichment-service.js";
 import { UIService } from "./services/ui-service.js";
 import { WorkspaceRepository } from "./services/workspace-repository.js";
@@ -300,6 +301,7 @@ Hooks.once("init", async () => {
         }
       },
 
+      ThemeService,
       TextEnrichmentService,
       UIService
     };
@@ -321,6 +323,7 @@ Hooks.once("ready", async () => {
     console.log("ClueBook | Ready hook fired! Registering socket.");
     ClueBookSocket.init();
     ClueBookOverlay.init();
+    ThemeService.ensureStylesheetLoaded();
 
     if (game.user.isGM && !game.settings.get("ClueBook", "hideWelcomeMessage112")) {
       const content = `
@@ -406,13 +409,11 @@ Hooks.once("ready", async () => {
         styleStr += ` bottom: ${bottom}px; top: auto;`;
       }
 
-      const widgetColor = settings.theme?.widgetColor || settings.theme?.accent || "#7b61ff";
-      const widgetColor2 = settings.theme?.widgetColor2 || "#4527a0";
-
       const widget = document.createElement("div");
       widget.id = "cluebook-widget";
       widget.className = "cluebook-widget";
-      widget.style.cssText = `${styleStr}; --cb-widget-color: ${widgetColor}; --cb-widget-color2: ${widgetColor2};`;
+      widget.style.cssText = styleStr;
+      ThemeService.applyToElement(widget);
 
       const mainDiv = document.createElement("div");
       mainDiv.className = "cb-widget-main";
@@ -588,6 +589,10 @@ Hooks.on("updateUser", (user, updateData) => {
     const widgetSettings = settings.widget;
     const featureSettings = settings.features;
 
+    if (themeSettings) {
+      ThemeService.syncAllRoots();
+    }
+
     if (themeSettings?.uiMode !== undefined || widgetSettings?.buttons !== undefined || featureSettings?.enableTracker !== undefined) {
       const currentSettings = game.user.getFlag("ClueBook", "settings") || {};
 
@@ -652,6 +657,10 @@ Hooks.on("updateJournalEntry", (journal, data, options, userId) => {
       const currentSettings = getActiveBoardSettings();
       const menu = widget.querySelector(".cb-fab-menu");
       if (menu) widget._buildMenu(currentSettings, menu);
+    }
+
+    if (foundry.utils.getProperty(data, "flags.ClueBook.settings") !== undefined) {
+      ThemeService.syncAllRoots();
     }
   } catch (err) {
     console.error("ClueBook | updateJournalEntry hook error:", err);

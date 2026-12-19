@@ -1,4 +1,5 @@
 import { TimeService } from "./services/time-service.js";
+import { ThemeService } from "./services/theme-service.js";
 import { TextEnrichmentService } from "./services/text-enrichment-service.js";
 import { ClueBookDatePicker } from "./date-picker.js";
 import { getRandomPhotoTilt } from "./data-models.js";
@@ -187,6 +188,7 @@ export class ClueBookEditDialog extends HandlebarsApplicationMixin(ApplicationV2
     super._onRender(context, options);
     
     const html = this.element;
+    ThemeService.applyToElement(html, this.workspace);
 
     // Auto-focus first input in the dialog for smooth keyboard entry
     setTimeout(() => {

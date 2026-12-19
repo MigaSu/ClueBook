@@ -408,6 +408,10 @@
       "AboutSubtitle": "Modern investigation board & tracking",
       "AccentColor": "Akzentfarbe",
       "BoardExplicitLinks": "Auf Pinnwand: Direkte Verbindungen anzeigen",
+      "BoardTheme": "Pinnwand-Design",
+      "BoardThemeCreatorOnly": "Nur der Ersteller der Pinnwand kann das Design ändern.",
+      "BoardThemeHint": "Lege ein Standard-Design für diese geteilte Pinnwand fest. Spieler können es lokal überschreiben.",
+      "BoardThemeInherit": "Persönlich (keine Vorgabe)",
       "BtnActor": "Charakterbogen",
       "BtnBoard": "An Pinnwand senden / Fixieren",
       "BtnDelete": "Eintrag löschen",
@@ -425,6 +429,7 @@
       "CategoryInteraction": "Interaction",
       "CategoryTabs": "Tab Visibility",
       "CategoryTabsHint": "Enable or disable content categories for this board.",
+      "CategoryTheme": "Pinnwand-Design",
       "CategoryTrackerWidget": "Tracker Widget",
       "CategoryWindow": "Window Appearance",
       "ClearSearch": "Clear search",
@@ -439,6 +444,7 @@
       "EnablePhotoTilt": "Zufällige Fotoneigung",
       "EnableTracker": "Enable Tracker (and tracking buttons)",
       "Export": "Export",
+      "FollowBoardTheme": "Design der geteilten Pinnwand nutzen",
       "GalleryAlwaysBelow": "Images in Background",
       "HighlightDuration": "Highlight Duration (sec)",
       "HoverDelay": "Hover Delay (ms)",
@@ -469,12 +475,14 @@
       "ShowTabBadges": "Zähler auf Reitern anzeigen",
       "ShowTagsOnCards": "Tags auf Karten anzeigen",
       "ShowTagsSys": "Tag-System anzeigen",
+      "ThemePreset": "Design-Vorlage",
       "Title": "Einstellungen",
       "UIMode": "Werkzeug-Platzierung",
       "UIModeControls": "Foundry Szenen-Kontrollen (Linkes Panel)",
       "UIModeWidget": "Schwebendes Widget (FAB)",
       "UpLeft": "Oben und Links ↖️",
       "UpRight": "Oben und Rechts ↗️",
+      "UseCustomAccent": "Eigene Akzentfarbe verwenden",
       "WidgetColor": "Widget-Farbe 1",
       "WidgetColor2": "Widget-Farbe 2",
       "WidgetPositionsReset": "Widget-Positionen wurden zurückgesetzt."
@@ -514,6 +522,33 @@
       "SecretHint": "Nur für den SL sichtbar",
       "TagName": "Tag-Name",
       "Title": "Tag-Manager"
+    },
+    "Themes": {
+      "ActiveFromBoard": "Board",
+      "Cthulhu": {
+        "Desc": "Sternenkarte, feuchtes Pergament & okkulter Jade-Glanz",
+        "Name": "Ruf des Cthulhu"
+      },
+      "Cyber": {
+        "Desc": "Taktisches HUD, Neon-Holokarten & Radargitter",
+        "Name": "Cyber-Terminal"
+      },
+      "Default": {
+        "Desc": "Modernes dunkles Glas",
+        "Name": "Standard"
+      },
+      "Fantasy": {
+        "Desc": "Pergament, Wachssiegel & Karte mit Windrose",
+        "Name": "Fantasy-Chronik"
+      },
+      "Noir": {
+        "Desc": "Pinnwand aus Kork, Akten & Schreibmaschine",
+        "Name": "Detektiv 1920"
+      },
+      "Steampunk": {
+        "Desc": "Blaupause, genietetes Messing & Zahnräder",
+        "Name": "Steampunk-Messing"
+      }
     },
     "Time": {
       "At": "Streng UM",

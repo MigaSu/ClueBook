@@ -1,6 +1,7 @@
 import { assignDeletion, ENTRY_TABS } from "./data-models.js";
 import { WorkspaceRepository } from "./services/workspace-repository.js";
 import { WorkspaceAccessService } from "./services/workspace-access-service.js";
+import { ThemeService } from "./services/theme-service.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -54,6 +55,7 @@ export class ClueBookTagManager extends HandlebarsApplicationMixin(ApplicationV2
   _onRender(context, options) {
     super._onRender(context, options);
     const html = this.element;
+    ThemeService.applyToElement(html, this.workspace);
 
     // Delegate row events
     html.addEventListener('click', ev => {

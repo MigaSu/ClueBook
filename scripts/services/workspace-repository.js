@@ -155,6 +155,25 @@ export class WorkspaceRepository {
   }
 
   /**
+   * Checks whether the given user is the creator of a workspace board.
+   * Falls back to OWNER/GM for legacy shared boards created before `creatorId` was tracked.
+   * @param {string} [workspaceId="personal"]
+   * @param {User} [user=game.user]
+   * @returns {boolean}
+   */
+  static isBoardCreator(workspaceId = "personal", user = game.user) {
+    const target = this.resolveTarget(workspaceId);
+    if (target.kind === "personal") return true;
+    if (target.kind === "playerPersonal") return Boolean(user?.isGM);
+    if (target.kind === "shared" && target.journal) {
+      const creatorId = target.journal.getFlag("ClueBook", "creatorId");
+      if (creatorId) return creatorId === user?.id;
+      return Boolean(target.journal.isOwner || user?.isGM);
+    }
+    return false;
+  }
+
+  /**
    * Saves a full card entry into a category tab with DataModel sanitization.
    * @param {string} workspaceId
    * @param {string} tab

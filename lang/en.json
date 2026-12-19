@@ -408,6 +408,10 @@
       "AboutSubtitle": "Modern investigation board & tracking",
       "AccentColor": "Accent Color",
       "BoardExplicitLinks": "On Board: Show direct links",
+      "BoardTheme": "Board Theme",
+      "BoardThemeCreatorOnly": "Only the board creator can change this board's theme.",
+      "BoardThemeHint": "Set a default visual theme for this shared board. Players can still override it locally.",
+      "BoardThemeInherit": "Personal (No board override)",
       "BtnActor": "Actor Sheet",
       "BtnBoard": "Send to Board / Pin",
       "BtnDelete": "Delete entry",
@@ -425,6 +429,7 @@
       "CategoryInteraction": "Interaction",
       "CategoryTabs": "Tab Visibility",
       "CategoryTabsHint": "Enable or disable content categories for this board.",
+      "CategoryTheme": "Board Theme",
       "CategoryTrackerWidget": "Tracker Widget",
       "CategoryWindow": "Window Appearance",
       "ClearSearch": "Clear search",
@@ -439,6 +444,7 @@
       "EnablePhotoTilt": "Random Photo Tilt",
       "EnableTracker": "Enable Tracker (and tracking buttons)",
       "Export": "Export",
+      "FollowBoardTheme": "Use shared board's theme",
       "GalleryAlwaysBelow": "Images in Background",
       "HighlightDuration": "Highlight Duration (sec)",
       "HoverDelay": "Hover Delay (ms)",
@@ -469,12 +475,14 @@
       "ShowTabBadges": "Show counters on tabs",
       "ShowTagsOnCards": "Show Tags on Cards",
       "ShowTagsSys": "Show Tag System",
+      "ThemePreset": "Visual Theme",
       "Title": "Settings",
       "UIMode": "Tools Placement",
       "UIModeControls": "Foundry Scene Controls (Left Panel)",
       "UIModeWidget": "Floating Widget (FAB)",
       "UpLeft": "Up and Left ↖️",
       "UpRight": "Up and Right ↗️",
+      "UseCustomAccent": "Use custom accent color",
       "WidgetColor": "Widget Color 1",
       "WidgetColor2": "Widget Color 2",
       "WidgetPositionsReset": "Widget positions have been reset."
@@ -514,6 +522,33 @@
       "SecretHint": "Visible only to GM",
       "TagName": "Tag Name",
       "Title": "Tag Manager"
+    },
+    "Themes": {
+      "ActiveFromBoard": "Board",
+      "Cthulhu": {
+        "Desc": "Abyssal star chart, damp vellum & eldritch jade",
+        "Name": "Eldritch Tome"
+      },
+      "Cyber": {
+        "Desc": "Tactical HUD, neon holo-cards & radar grid",
+        "Name": "Cyber Terminal"
+      },
+      "Default": {
+        "Desc": "Classic modern glass",
+        "Name": "Default"
+      },
+      "Fantasy": {
+        "Desc": "Illuminated parchment, wax seals & compass map",
+        "Name": "Fantasy Grimoire"
+      },
+      "Noir": {
+        "Desc": "Corkboard, vintage dossiers & typewriter ink",
+        "Name": "Noir 1920s"
+      },
+      "Steampunk": {
+        "Desc": "Prussian blueprint, riveted brass & cogwheels",
+        "Name": "Steampunk Brass"
+      }
     },
     "Time": {
       "At": "Strictly AT",

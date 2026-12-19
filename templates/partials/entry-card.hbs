@@ -4,7 +4,7 @@
     <!-- Compact View (Single-line row) -->
     <div class="cb-row-content cb-compact-row">
       <div class="cb-row-avatar-wrap">
-        {{#if (or this.cardPortraitImg this.img)}}
+        {{#if (or this.cardPortraitImg (and (eq this.sourceTab "gallery") this.img))}}
           <img class="cb-row-avatar" data-action="viewImage" data-img-src="{{#if this.cardPortraitImg}}{{this.cardPortraitImg}}{{else}}{{this.img}}{{/if}}" data-img-title="{{this.displayTitle}}" title="{{localize 'CLUEBOOK.Entry.ViewImage'}}" src="{{#if this.cardPortraitImg}}{{this.cardPortraitImg}}{{else}}{{this.img}}{{/if}}" alt="{{this.displayTitle}}">
         {{else}}
           <span class="cb-row-color-dot" style="background: {{#if this.color}}{{this.color}}{{else}}#7b61ff{{/if}};"></span>
@@ -100,7 +100,7 @@
     <!-- Detailed List View (2 lines) -->
     <div class="cb-row-content cb-list-row">
       <div class="cb-row-avatar-wrap">
-        {{#if (or this.cardPortraitImg this.img)}}
+        {{#if (or this.cardPortraitImg (and (eq this.sourceTab "gallery") this.img))}}
           <img class="cb-row-avatar" data-action="viewImage" data-img-src="{{#if this.cardPortraitImg}}{{this.cardPortraitImg}}{{else}}{{this.img}}{{/if}}" data-img-title="{{this.displayTitle}}" title="{{localize 'CLUEBOOK.Entry.ViewImage'}}" src="{{#if this.cardPortraitImg}}{{this.cardPortraitImg}}{{else}}{{this.img}}{{/if}}" alt="{{this.displayTitle}}">
         {{else}}
           <span class="cb-row-color-dot is-large" style="background: {{#if this.color}}{{this.color}}{{else}}#7b61ff{{/if}};"></span>

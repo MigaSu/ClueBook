@@ -2,6 +2,7 @@ import { isEntryTab } from "../data-models.js";
 import { WorkspaceRepository } from "./workspace-repository.js";
 import { WorkspaceAccessService } from "./workspace-access-service.js";
 import { TextEnrichmentService } from "./text-enrichment-service.js";
+import { ThemeService } from "./theme-service.js";
 
 /**
  * Calculates pixel coordinates of a caret position inside an input or textarea.
@@ -137,7 +138,7 @@ export class MentionAutocompleteController {
     this._dropdown.style.cssText = `
       position: fixed;
       z-index: 1000000;
-      background: rgba(22, 22, 34, 0.98);
+      background: rgba(var(--cb-surface-rgb, 22, 22, 34), 0.98);
       border: 1px solid var(--cb-accent, #7b61ff);
       border-radius: 6px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
@@ -152,6 +153,7 @@ export class MentionAutocompleteController {
       box-sizing: border-box;
     `;
     document.body.appendChild(this._dropdown);
+    ThemeService.applyToElement(this._dropdown);
   }
 
   _bindInputs() {
@@ -289,6 +291,7 @@ export class MentionAutocompleteController {
     this._selectedIndex = 0;
     this._renderDropdownItems();
     this._positionDropdown(inputEl);
+    ThemeService.applyToElement(this._dropdown);
     this._dropdown.style.display = "flex";
   }
 
@@ -308,7 +311,7 @@ export class MentionAutocompleteController {
         display: flex;
         align-items: center;
         gap: 8px;
-        background: ${idx === this._selectedIndex ? "rgba(123, 97, 255, 0.35)" : "transparent"};
+        background: ${idx === this._selectedIndex ? "rgba(var(--cb-accent-rgb, 123, 97, 255), 0.35)" : "transparent"};
         border-radius: 4px;
         transition: background 0.1s ease;
       `;
@@ -347,7 +350,7 @@ export class MentionAutocompleteController {
     items.forEach((item, idx) => {
       const isActive = idx === this._selectedIndex;
       item.classList.toggle("active", isActive);
-      item.style.background = isActive ? "rgba(123, 97, 255, 0.35)" : "transparent";
+      item.style.background = isActive ? "rgba(var(--cb-accent-rgb, 123, 97, 255), 0.35)" : "transparent";
     });
     this._scrollToActive();
   }

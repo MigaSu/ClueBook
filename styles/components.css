@@ -16,7 +16,7 @@
 .cluebook-widget .cb-widget-main {
   width: 48px;
   height: 48px;
-  background: linear-gradient(135deg, var(--cb-widget-color, var(--cb-accent, #7b61ff)), var(--cb-widget-color2, #4527a0));
+  background: linear-gradient(135deg, var(--cb-widget-color, var(--cb-accent, #7b61ff)), var(--cb-widget-color2, var(--cb-accent-2, #4527a0)));
   border: 1px solid rgba(255,255,255,0.2);
   border-radius: 12px;
   color: white;
@@ -25,7 +25,7 @@
   align-items: center;
   font-size: 22px;
   cursor: pointer;
-  box-shadow: 0 4px 15px rgba(123, 97, 255, 0.4);
+  box-shadow: 0 4px 15px rgba(var(--cb-accent-rgb, 123, 97, 255), 0.4);
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
   position: relative;
   z-index: 2;
@@ -33,7 +33,7 @@
 
 .cluebook-widget.cb-menu-active .cb-widget-main {
   transform: scale(1.1);
-  box-shadow: 0 8px 25px rgba(123, 97, 255, 0.6);
+  box-shadow: 0 8px 25px rgba(var(--cb-accent-rgb, 123, 97, 255), 0.6);
 }
 
 .cluebook-widget .cb-fab-menu {
@@ -50,8 +50,8 @@
   position: absolute;
   width: 36px;
   height: 36px;
-  background: rgba(26, 26, 36, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(var(--cb-bg-rgb, 26, 26, 36), 0.9);
+  border: 1px solid var(--cb-border-highlight, rgba(255, 255, 255, 0.2));
   border-radius: 50%;
   color: white;
   display: flex;
@@ -110,9 +110,9 @@
 
 .cb-custom-tooltip {
   position: fixed;
-  background: rgba(26, 26, 36, 0.95);
+  background: rgba(var(--cb-bg-rgb, 26, 26, 36), 0.95);
   backdrop-filter: blur(12px);
-  color: #fff;
+  color: var(--cb-text, #fff);
   padding: 10px;
   border-radius: 6px;
   border: 1px solid rgba(255,255,255,0.2);
@@ -131,13 +131,13 @@
 /* --- Rich Hover Preview Popover for Mentions, Links & Backlinks --- */
 .cb-hover-popover {
   position: fixed !important;
-  background: rgba(18, 20, 28, 0.96);
+  background: rgba(var(--cb-surface-rgb, 18, 20, 28), 0.96);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  color: #f1f5f9;
+  color: var(--cb-text, #f1f5f9);
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--cb-border-highlight, rgba(255, 255, 255, 0.18));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
   font-size: 12px;
   white-space: normal;
@@ -233,9 +233,9 @@
 .cb-context-menu {
   position: absolute;
   z-index: 999999;
-  background: rgba(15, 15, 20, 0.95);
+  background: rgba(var(--cb-surface-rgb, 15, 15, 20), 0.95);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--cb-border, rgba(255, 255, 255, 0.1));
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
   padding: 5px 0;
@@ -256,7 +256,7 @@
 }
 
 .cb-context-menu .cb-menu-item:hover {
-  background: rgba(123, 97, 255, 0.3);
+  background: rgba(var(--cb-accent-rgb, 123, 97, 255), 0.3);
   color: #fff;
 }
 

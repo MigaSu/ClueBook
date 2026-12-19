@@ -4,6 +4,7 @@ import { assignDeletion, ENTRY_TABS, isEntryTab, getRandomPhotoTilt } from "../d
 import { WorkspaceRepository } from "../services/workspace-repository.js";
 import { WorkspaceAccessService } from "../services/workspace-access-service.js";
 import { TimeService } from "../services/time-service.js";
+import { ThemeService } from "../services/theme-service.js";
 import { UIService } from "../services/ui-service.js";
 
 export const ClueBookEntryActionsMixin = (Base) => class extends Base {
@@ -503,6 +504,7 @@ export const ClueBookEntryActionsMixin = (Base) => class extends Base {
     menu.replaceChildren(...new DOMParser().parseFromString(menuHTML, "text/html").body.childNodes);
 
     document.body.appendChild(menu);
+    ThemeService.applyToElement(menu, this.state.activeWorkspace);
 
     menu.style.left = `${ev.clientX}px`;
     menu.style.top = `${ev.clientY}px`;
@@ -1002,6 +1004,7 @@ export const ClueBookEntryActionsMixin = (Base) => class extends Base {
                 flags: {
                   ClueBook: {
                     isWorkspace: true,
+                    creatorId: game.user.id,
                     data: {},
                     settings: { readOnly: isReadOnly }
                   }
