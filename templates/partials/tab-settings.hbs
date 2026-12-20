@@ -51,6 +51,25 @@
           <label>{{localize "CLUEBOOK.Settings.AccentColor"}}</label>
           <input type="color" class="setting-input" data-key="theme.accent" value="{{settings.theme.accent}}" {{#unless settings.theme.useCustomAccent}}disabled{{/unless}}>
         </div>
+        <div class="setting-row {{#unless isDefaultThemeSelected}}is-disabled{{/unless}}">
+          <label>{{localize "CLUEBOOK.Settings.DefaultBoardBg"}}</label>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <input type="color" class="setting-input" data-key="theme.defaultBoardBg" value="{{defaultBoardBgInputValue}}" {{#unless isDefaultThemeSelected}}disabled{{/unless}}>
+            {{#if settings.theme.defaultBoardBg}}
+            <button type="button" data-action="resetDefaultBoardBg" title="{{localize 'CLUEBOOK.Settings.DefaultBoardBgReset'}}" style="width: 26px; height: 26px; padding: 0; border-radius: 4px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: var(--cb-text); cursor: pointer;">
+              <i class="fas fa-undo"></i>
+            </button>
+            {{/if}}
+          </div>
+        </div>
+        <div class="setting-row {{#unless isDefaultThemeSelected}}is-disabled{{/unless}}">
+          <label>{{localize "CLUEBOOK.Settings.DefaultBoardGrid"}}</label>
+          <select class="setting-input cluebook-input" data-key="theme.defaultBoardGrid" {{#unless isDefaultThemeSelected}}disabled{{/unless}}>
+            <option value="none" {{#if (eq settings.theme.defaultBoardGrid "none")}}selected{{/if}}>{{localize "CLUEBOOK.Settings.GridNone"}}</option>
+            <option value="dots" {{#if (or (not settings.theme.defaultBoardGrid) (eq settings.theme.defaultBoardGrid "dots"))}}selected{{/if}}>{{localize "CLUEBOOK.Settings.GridDots"}}</option>
+            <option value="squares" {{#if (eq settings.theme.defaultBoardGrid "squares")}}selected{{/if}}>{{localize "CLUEBOOK.Settings.GridSquares"}}</option>
+          </select>
+        </div>
         <div class="setting-row">
           <label>{{localize "CLUEBOOK.Settings.Opacity"}}</label>
           <input type="range" class="setting-input" data-key="theme.opacity" min="40" max="100" value="{{settings.theme.opacity}}">
@@ -244,6 +263,9 @@
       </div>
       
       <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+        <button type="button" data-action="openWhatsNew" class="cluebook-btn" title="{{localize "CLUEBOOK.WhatsNew.OpenBtnTitle"}}" style="padding: 6px 12px; font-size: 13px; font-weight: bold; background: rgba(var(--cb-accent-rgb, 123, 97, 255), 0.16); border: 1px solid rgba(var(--cb-accent-rgb, 123, 97, 255), 0.45); color: #fff; border-radius: 4px; transition: all 0.2s; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <i class="fas fa-gift"></i> {{localize "CLUEBOOK.WhatsNew.OpenBtn"}}
+        </button>
         <a href="https://github.com/MigaSu/ClueBook" target="_blank" class="cluebook-btn" title="GitHub Repository" style="text-decoration: none; padding: 6px 12px; font-size: 13px; font-weight: bold; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 4px; transition: all 0.2s; display: flex; align-items: center; gap: 6px;">
           <i class="fab fa-github"></i> GitHub
         </a>

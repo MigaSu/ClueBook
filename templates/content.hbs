@@ -2,8 +2,7 @@
   
   {{#if isWorkspaces}}
     {{> "modules/ClueBook/templates/partials/tab-workspaces.hbs"}}
-  {{/if}}
-  {{#if isSettings}}
+  {{else if isSettings}}
     {{> "modules/ClueBook/templates/partials/tab-settings.hbs"}}
   {{else}}
   
@@ -45,13 +44,102 @@
   {{/if}}
 
   {{#if isBoardView}}
-  <button class="board-recenter-btn" title="{{localize "CLUEBOOK.Board.Recenter"}}" data-action="recenterBoard">
-    <i class="fas fa-crosshairs"></i>
-  </button>
-  {{#if boardTocItems.length}}
-  <button class="board-toc-btn" title="{{localize "CLUEBOOK.Board.Toc"}}" data-action="openBoardToc">
-    <i class="fas fa-list-ol"></i>
-  </button>
+  <div class="cb-board-top-controls">
+    {{#if (and boardInkEnabled (not isReadOnly))}}
+    <span class="cb-board-ink-offline-note" style="display: none;">
+      <i class="fas fa-user-slash"></i> {{localize "CLUEBOOK.BoardInk.GmOfflineBadge"}}
+    </span>
+    <button type="button" class="cb-board-ink-toggle-btn" title="{{localize "CLUEBOOK.BoardInk.ToggleDraw"}}">
+      <i class="fas fa-pen-nib"></i>
+    </button>
+    {{/if}}
+    {{#if (or boardInkEnabled hasBoardInk)}}
+    <button type="button" class="cb-board-ink-vis-btn" title="{{localize "CLUEBOOK.BoardInk.ToggleVisibility"}}">
+      <i class="fas fa-eye"></i>
+    </button>
+    {{/if}}
+    {{#if boardTocItems.length}}
+    <button type="button" class="board-toc-btn" title="{{localize "CLUEBOOK.Board.Toc"}}" data-action="openBoardToc">
+      <i class="fas fa-list-ol"></i>
+    </button>
+    {{/if}}
+    <button type="button" class="board-recenter-btn" title="{{localize "CLUEBOOK.Board.Recenter"}}" data-action="recenterBoard">
+      <i class="fas fa-crosshairs"></i>
+    </button>
+  </div>
+
+  {{#if (and boardInkEnabled (not isReadOnly))}}
+  <div class="cb-board-ink-bar" style="display: none;">
+    <div class="cb-ink-group">
+      <button type="button" class="cb-ink-tool-btn is-active" data-tool="pen" title="{{localize 'CLUEBOOK.BoardInk.ToolPenHint'}}">
+        <i class="fas fa-pen"></i>
+      </button>
+      <button type="button" class="cb-ink-tool-btn" data-tool="line" title="{{localize 'CLUEBOOK.BoardInk.ToolLineHint'}}">
+        <i class="fas fa-minus" style="transform: rotate(-45deg);"></i>
+      </button>
+      <button type="button" class="cb-ink-tool-btn" data-tool="highlighter" title="{{localize 'CLUEBOOK.BoardInk.ToolHighlighterHint'}}">
+        <i class="fas fa-highlighter"></i>
+      </button>
+      <button type="button" class="cb-ink-tool-btn" data-tool="select" title="{{localize 'CLUEBOOK.BoardInk.ToolSelectHint'}}">
+        <i class="fas fa-mouse-pointer"></i>
+      </button>
+      <button type="button" class="cb-ink-tool-btn" data-tool="eraser" title="{{localize 'CLUEBOOK.BoardInk.ToolEraser'}}">
+        <i class="fas fa-eraser"></i>
+      </button>
+    </div>
+
+    <div class="cb-ink-sep"></div>
+
+    <div class="cb-ink-colors">
+      <button type="button" class="cb-ink-swatch" data-color="#f8fafc" style="--swatch-color:#f8fafc;" title="#f8fafc"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#1c1c1e" style="--swatch-color:#1c1c1e;" title="#1c1c1e"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#ef5350" style="--swatch-color:#ef5350;" title="#ef5350"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#42a5f5" style="--swatch-color:#42a5f5;" title="#42a5f5"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#66bb6a" style="--swatch-color:#66bb6a;" title="#66bb6a"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#ffca28" style="--swatch-color:#ffca28;" title="#ffca28"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#ab47bc" style="--swatch-color:#ab47bc;" title="#ab47bc"></button>
+      <button type="button" class="cb-ink-swatch" data-color="#8d6e63" style="--swatch-color:#8d6e63;" title="#8d6e63"></button>
+      <input type="color" class="cb-ink-color-custom" value="#f8fafc" title="{{localize 'CLUEBOOK.BoardInk.CustomColor'}}">
+    </div>
+
+    <div class="cb-ink-sep"></div>
+
+    <div class="cb-ink-group">
+      <button type="button" class="cb-ink-size-btn" data-size="2" title="{{localize 'CLUEBOOK.BoardInk.SizeSmall'}}">
+        <span class="cb-ink-dot" style="width:5px;height:5px;"></span>
+      </button>
+      <button type="button" class="cb-ink-size-btn is-active" data-size="4" title="{{localize 'CLUEBOOK.BoardInk.SizeMedium'}}">
+        <span class="cb-ink-dot" style="width:9px;height:9px;"></span>
+      </button>
+      <button type="button" class="cb-ink-size-btn" data-size="10" title="{{localize 'CLUEBOOK.BoardInk.SizeLarge'}}">
+        <span class="cb-ink-dot" style="width:14px;height:14px;"></span>
+      </button>
+    </div>
+
+    <div class="cb-ink-sep"></div>
+
+    <div class="cb-ink-group">
+      <button type="button" class="cb-ink-action-btn cb-ink-layer-btn" title="{{localize 'CLUEBOOK.BoardInk.LayerAbove'}}">
+        <i class="fas fa-layer-group"></i>
+      </button>
+      <button type="button" class="cb-ink-action-btn cb-ink-undo-btn" title="{{localize 'CLUEBOOK.BoardInk.Undo'}}">
+        <i class="fas fa-undo"></i>
+      </button>
+      <div class="cb-ink-more-wrap">
+        <button type="button" class="cb-ink-action-btn cb-ink-more-btn" title="{{localize 'CLUEBOOK.BoardInk.MoreActions'}}">
+          <i class="fas fa-ellipsis-v"></i>
+        </button>
+        <div class="cb-ink-more-menu" style="display: none;">
+          <button type="button" class="cb-ink-clear-btn">
+            <i class="fas fa-trash-alt"></i> {{localize 'CLUEBOOK.BoardInk.Clear'}}
+          </button>
+        </div>
+      </div>
+      <button type="button" class="cb-ink-action-btn cb-ink-close-btn" title="{{localize 'CLUEBOOK.BoardInk.ExitDraw'}}">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
   {{/if}}
   {{/if}}
 
@@ -256,7 +344,7 @@
   {{#unless isSettings}}
   {{#unless entries.length}}
     {{#if (or (ne activeTab "search") searchQuery)}}
-    <div class="cb-empty-state-wrapper" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5;">
+    <div class="cb-empty-state-wrapper {{#if (and isBoardView hasBoardInk)}}is-ink-hidden{{/if}}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5;">
       <div class="cb-empty-state">
         <i class="fas {{#if isBoardView}}fa-project-diagram{{else if (eq activeTab "search")}}fa-search{{else}}fa-sticky-note{{/if}}"></i>
         <p>
@@ -295,6 +383,7 @@
   {{/unless}}
 
   {{#if isBoardView}}
+  <canvas class="cb-board-ink-canvas"></canvas>
   {{#if settings.theme.showHotkeys}}
   <div class="board-hotkeys-hint premium-legend">
     <div class="legend-header">

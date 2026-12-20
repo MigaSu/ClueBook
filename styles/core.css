@@ -587,6 +587,14 @@
   transition: all 0.2s ease;
 }
 
+.cluebook-window .cb-board-top-controls .board-recenter-btn,
+.cluebook-window .cb-board-top-controls .board-toc-btn {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: auto;
+}
+
 .cluebook-window .board-recenter-btn:hover,
 .cluebook-window .cb-zen-exit-btn:hover {
   background: var(--cb-accent);

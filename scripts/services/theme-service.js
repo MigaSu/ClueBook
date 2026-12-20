@@ -151,7 +151,8 @@ export class ThemeService {
     ".cb-quest-floating-menu",
     ".cb-mention-dropdown",
     ".cb-lightbox-overlay",
-    ".cluebook-scene-dialog"
+    ".cluebook-scene-dialog",
+    ".cb-whats-new-dialog"
   ].join(", ");
 
   /**
@@ -240,6 +241,13 @@ export class ThemeService {
     const widgetColor = hasCustomWidget1 ? localTheme.widgetColor : accent;
     const widgetColor2 = hasCustomWidget2 ? localTheme.widgetColor2 : definition.accent2;
 
+    const defaultBoardBg = typeof localTheme.defaultBoardBg === "string" ? localTheme.defaultBoardBg.trim() : "";
+    const defaultBoardGrid = ["none", "dots", "squares"].includes(localTheme.defaultBoardGrid)
+      ? localTheme.defaultBoardGrid
+      : "dots";
+    const bgRgb = hexToRgb(defaultBoardBg || "#181a24");
+    const isLightBoardBg = (0.299 * bgRgb.r + 0.587 * bgRgb.g + 0.114 * bgRgb.b) > 145;
+
     return {
       id: definition.id,
       definition,
@@ -253,7 +261,10 @@ export class ThemeService {
       accent,
       accentRgb: `${r}, ${g}, ${b}`,
       widgetColor,
-      widgetColor2
+      widgetColor2,
+      defaultBoardBg,
+      defaultBoardGrid,
+      isLightBoardBg
     };
   }
 
@@ -299,6 +310,20 @@ export class ThemeService {
       el.style.removeProperty("--cb-accent");
       el.style.removeProperty("--cb-accent-rgb");
       el.style.removeProperty("--cb-accent-glow");
+    }
+
+    if (resolved.id === "default") {
+      el.dataset.cbBoardGrid = resolved.defaultBoardGrid || "dots";
+      el.dataset.cbGridTone = resolved.isLightBoardBg ? "dark" : "light";
+      if (resolved.defaultBoardBg) {
+        el.style.setProperty("--cb-default-board-bg", resolved.defaultBoardBg);
+      } else {
+        el.style.removeProperty("--cb-default-board-bg");
+      }
+    } else {
+      delete el.dataset.cbBoardGrid;
+      delete el.dataset.cbGridTone;
+      el.style.removeProperty("--cb-default-board-bg");
     }
 
     if (el.id === "cluebook-widget") {

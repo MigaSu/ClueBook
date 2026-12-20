@@ -30,6 +30,8 @@ export class ClueBookSocket {
               return await ClueBookSocket.#handleAddScNote(data);
             case "uploadMedia":
               return await MediaService.handleSocketUpload(data);
+            case "uploadInkJson":
+              return await MediaService.handleSocketInkUpload(data);
           }
         }
 

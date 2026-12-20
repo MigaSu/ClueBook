@@ -50,5 +50,12 @@
           <i class="fas fa-code"></i>
         </button>
       </div>
+      {{#if (and hasImportRollback (not isReadOnly))}}
+      <div class="cb-rollback-import-row">
+        <button type="button" data-action="rollbackImport" class="cb-rollback-import-btn" title="{{localize "CLUEBOOK.ImportExport.RollbackTooltip"}}">
+          <i class="fas fa-history"></i> {{localize "CLUEBOOK.ImportExport.RollbackBtn"}} ({{importRollbackTime}})
+        </button>
+      </div>
+      {{/if}}
     </div>
   </div>

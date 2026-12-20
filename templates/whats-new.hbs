@@ -1,0 +1,30 @@
+<div class="cb-whats-new-body">
+  <div class="cb-whats-new-hero">
+    <span class="cb-whats-new-version-badge">v{{version}}</span>
+    <h2 class="cb-whats-new-heading">{{localize "CLUEBOOK.WhatsNew.Heading"}}</h2>
+    <p class="cb-whats-new-subtitle">{{localize "CLUEBOOK.WhatsNew.Subtitle"}}</p>
+  </div>
+
+  <div class="cb-whats-new-list">
+    {{#each items}}
+      <div class="cb-whats-new-item">
+        <div class="cb-whats-new-icon" aria-hidden="true">
+          <i class="{{this.icon}}"></i>
+        </div>
+        <div class="cb-whats-new-text">
+          <h4>{{this.title}}</h4>
+          <p>{{this.description}}</p>
+        </div>
+      </div>
+    {{/each}}
+  </div>
+
+  <div class="cb-whats-new-footer">
+    <a href="{{changelogUrl}}" target="_blank" rel="noopener" class="cb-whats-new-changelog-link">
+      <i class="fas fa-external-link-alt"></i> {{localize "CLUEBOOK.WhatsNew.FullChangelog"}}
+    </a>
+    <button type="button" class="cb-whats-new-ok-btn" data-action="acknowledge">
+      <i class="fas fa-check"></i> {{localize "CLUEBOOK.WhatsNew.Acknowledge"}}
+    </button>
+  </div>
+</div>

@@ -3,6 +3,8 @@ import { assignDeletion, getRandomPhotoTilt, isEntryTab } from "./data-models.js
 import { WorkspaceRepository } from "./services/workspace-repository.js";
 import { WorkspaceAccessService } from "./services/workspace-access-service.js";
 import { ThemeService } from "./services/theme-service.js";
+import { BoardInkController } from "./board-ink-controller.js";
+import { BoardInkService } from "./services/board-ink-service.js";
 
 export const ClueBookBoardMixin = (Base) => class extends Base {
   _setupBoardInteractivity(html) {
@@ -140,9 +142,28 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
     syncCameraToState();
 
     const applyTransform = () => {
+      const px = Math.round(currentPanX);
+      const py = Math.round(currentPanY);
       entriesList.style.transformOrigin = "0 0";
-      entriesList.style.transform = `translate(${Math.round(currentPanX)}px, ${Math.round(currentPanY)}px) scale(${currentZoom})`;
+      entriesList.style.transform = `translate(${px}px, ${py}px) scale(${currentZoom})`;
+      let gridZoom = currentZoom;
+      while (gridZoom < 0.5) gridZoom *= 2;
+      board.style.setProperty("--cb-board-pan-x", `${px}px`);
+      board.style.setProperty("--cb-board-pan-y", `${py}px`);
+      board.style.setProperty("--cb-board-zoom", String(currentZoom));
+      board.style.setProperty("--cb-board-grid-zoom", String(gridZoom));
+      this._boardInkController?.syncViewport(px, py, currentZoom, { immediate: true });
     };
+    if (this._boardInkController) {
+      this._boardInkController.destroy();
+      this._boardInkController = null;
+    }
+    this._boardInkController = new BoardInkController({
+      app: this,
+      boardEl: board,
+      workspaceId: activeWs
+    });
+    this._boardInkController.mount();
     applyTransform();
 
     const persistCameraState = foundry.utils.debounce(() => {
@@ -191,11 +212,14 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
 
     let rightClickStartX = 0;
     let rightClickStartY = 0;
+    let isDraggingInkOnly = false;
+    let inkDragStartX = 0;
+    let inkDragStartY = 0;
 
-    // Context menu on empty board or on single gallery image (e.g. map)
+    // Context menu on empty board, selected drawings, or on single gallery image (e.g. map)
     board.addEventListener('contextmenu', ev => {
       const clickedEntry = ev.target.closest('.cluebook-entry');
-      if (clickedEntry) {
+      if (clickedEntry && !board.classList.contains('is-ink-drawing')) {
         // If a group of entries is selected (>1), let the card mass-selection context menu handle it
         if (this.state.selectedEntries.size > 1 && this.state.selectedEntries.has(clickedEntry.dataset.entryId)) {
           return;
@@ -207,6 +231,10 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
       }
       ev.preventDefault();
       if (Math.abs(ev.clientX - rightClickStartX) > 5 || Math.abs(ev.clientY - rightClickStartY) > 5) return;
+      if (this._boardInkController?.hasSelection() && this._boardInkController.isPointInSelection(ev)) {
+        this._boardInkController.showSelectionContextMenu(ev);
+        return;
+      }
       this._showBoardCreateContextMenu(ev, currentZoom, currentPanX, currentPanY);
     });
 
@@ -264,19 +292,30 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
         }
       }
 
-      // Left click on empty board -> deselect or lasso, and close pin popovers
+      // Left click on empty board -> drag selected ink OR deselect/lasso, and close pin popovers
       if (ev.button === 0 && ev.target.closest('.cluebook-entry') === null && ev.target.closest('.entry-controls') === null) {
         board.querySelectorAll('.is-pin-card.is-popover-open').forEach(el => el.classList.remove('is-popover-open'));
+        if (!ev.shiftKey && this._boardInkController?.hasSelection() && this._boardInkController.isPointInSelection(ev)) {
+          isDraggingInkOnly = true;
+          inkDragStartX = ev.clientX;
+          inkDragStartY = ev.clientY;
+          this.state.isBoardInteracting = true;
+          this._boardInkController.beginExternalMove();
+          ev.preventDefault();
+          return;
+        }
         if (!ev.shiftKey) {
           this.state.selectedEntries.clear();
           this.state.selectedEntryId = null;
           html.querySelectorAll('.cluebook-entry.is-selected').forEach(el => el.classList.remove('is-selected'));
+          this._boardInkController?.clearSelection();
           this._updateSelectionHUD();
         }
         
         const rect = entriesList.getBoundingClientRect();
         this.isLasso = true;
         this.state.isBoardInteracting = true;
+        this._boardInkController?.beginLasso(Boolean(ev.shiftKey));
         this.lassoStartX = (ev.clientX - rect.left) / currentZoom;
         this.lassoStartY = (ev.clientY - rect.top) / currentZoom;
         
@@ -352,37 +391,42 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
       }
     });
 
-    // Recenter Button (Fit all & center)
+    // Recenter Button (Fit all cards & visible drawings)
     const recenterBtn = this.element.querySelector('[data-action="recenterBoard"]');
     if (recenterBtn) {
       recenterBtn.addEventListener('click', (ev) => {
         ev.preventDefault();
-        if (cardMap.size > 0) {
-          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-          cardMap.forEach(item => {
-            if (item.x < minX) minX = item.x;
-            if (item.y < minY) minY = item.y;
-            if (item.x + item.w > maxX) maxX = item.x + item.w;
-            if (item.y + item.h > maxY) maxY = item.y + item.h;
-          });
-          if (minX !== Infinity) {
-            const boardW = board.offsetWidth || 800;
-            const boardH = board.offsetHeight || 600;
-            const contentW = (maxX - minX) + 160;
-            const contentH = (maxY - minY) + 160;
-            
-            const scaleX = boardW / contentW;
-            const scaleY = boardH / contentH;
-            let newZoom = Math.min(1.2, Math.max(0.15, Math.min(scaleX, scaleY)));
-            newZoom = Number(newZoom.toFixed(2));
-            
-            const contentCenterX = minX + (maxX - minX) / 2;
-            const contentCenterY = minY + (maxY - minY) / 2;
-            
-            currentZoom = newZoom;
-            currentPanX = Math.round((boardW / 2) - (contentCenterX * currentZoom));
-            currentPanY = Math.round((boardH / 2) - (contentCenterY * currentZoom));
-          }
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        cardMap.forEach(item => {
+          if (item.x < minX) minX = item.x;
+          if (item.y < minY) minY = item.y;
+          if (item.x + item.w > maxX) maxX = item.x + item.w;
+          if (item.y + item.h > maxY) maxY = item.y + item.h;
+        });
+        const inkBounds = this._boardInkController?.getAllBounds?.();
+        if (inkBounds) {
+          if (inkBounds.minX < minX) minX = inkBounds.minX;
+          if (inkBounds.minY < minY) minY = inkBounds.minY;
+          if (inkBounds.maxX > maxX) maxX = inkBounds.maxX;
+          if (inkBounds.maxY > maxY) maxY = inkBounds.maxY;
+        }
+        if (minX !== Infinity) {
+          const boardW = board.offsetWidth || 800;
+          const boardH = board.offsetHeight || 600;
+          const contentW = (maxX - minX) + 160;
+          const contentH = (maxY - minY) + 160;
+
+          const scaleX = boardW / contentW;
+          const scaleY = boardH / contentH;
+          let newZoom = Math.min(1.2, Math.max(0.15, Math.min(scaleX, scaleY)));
+          newZoom = Number(newZoom.toFixed(2));
+
+          const contentCenterX = minX + (maxX - minX) / 2;
+          const contentCenterY = minY + (maxY - minY) / 2;
+
+          currentZoom = newZoom;
+          currentPanX = Math.round((boardW / 2) - (contentCenterX * currentZoom));
+          currentPanY = Math.round((boardH / 2) - (contentCenterY * currentZoom));
         } else {
           currentPanX = 0;
           currentPanY = 0;
@@ -685,6 +729,9 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
 
         movingCardIds = activeDragItems.map(d => d.item.id);
         draggedEntry = entry;
+        if (this._boardInkController?.hasSelection()) {
+          this._boardInkController.beginExternalMove();
+        }
         this.state.isBoardInteracting = true;
         startX = ev.clientX;
         startY = ev.clientY;
@@ -717,6 +764,10 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
           syncCameraToState();
           applyTransform();
           persistCameraState();
+        } else if (isDraggingInkOnly) {
+          const dx = (ev.clientX - inkDragStartX) / currentZoom;
+          const dy = (ev.clientY - inkDragStartY) / currentZoom;
+          this._boardInkController?.updateExternalMove(dx, dy);
         } else if (this.isLasso) {
           const rect = entriesList.getBoundingClientRect();
           const endX = (ev.clientX - rect.left) / currentZoom;
@@ -751,6 +802,10 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
             }
           });
 
+          if (this._boardInkController?.isVisible()) {
+            this._boardInkController.updateLassoRect({ minX: left, minY: top, maxX: right, maxY: bottom });
+          }
+
         } else if (draggedEntry && activeDragItems && activeDragItems.length > 0) {
           const dx = (ev.clientX - startX) / currentZoom;
           const dy = (ev.clientY - startY) / currentZoom;
@@ -775,6 +830,11 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
           // Incremental update: update ONLY lines connected to moving cards!
           updateLinesForCards(movingCardIds);
 
+          if (this._boardInkController?.hasSelection()) {
+            const first = activeDragItems[0];
+            this._boardInkController.updateExternalMove(first.item.x - first.initialLeft, first.item.y - first.initialTop);
+          }
+
         } else if (linkingSource && tempLine) {
           const rect = entriesList.getBoundingClientRect();
           const x = Math.round((ev.clientX - rect.left) / currentZoom);
@@ -795,6 +855,13 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
         currentPanY = ev.clientY - panStartY;
         syncCameraToState();
         persistCameraState();
+      }
+
+      if (isDraggingInkOnly) {
+        handled = true;
+        isDraggingInkOnly = false;
+        this.state.isBoardInteracting = false;
+        this._boardInkController?.commitExternalMove();
       }
 
       if (linkingSource) {
@@ -827,6 +894,7 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
           this.lassoBox.remove();
           this.lassoBox = null;
         }
+        this._boardInkController?.endLasso();
         this._updateSelectionHUD();
       }
 
@@ -857,6 +925,7 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
         }
 
         updateLinesForCards(movingCardIds);
+        this._boardInkController?.commitExternalMove();
         activeDragItems = null;
         movingCardIds = null;
         draggedEntry = null;
@@ -937,8 +1006,12 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
         <div class="cb-menu-item" data-action="align-left"><i class="fas fa-align-left"></i> ${game.i18n.localize("CLUEBOOK.Board.AlignLeft")}</div>
         <div class="cb-menu-item" data-action="align-center"><i class="fas fa-align-center"></i> ${game.i18n.localize("CLUEBOOK.Board.AlignCenter")}</div>
         <div class="cb-menu-item" data-action="align-right"><i class="fas fa-align-right"></i> ${game.i18n.localize("CLUEBOOK.Board.AlignRight")}</div>
-        <div class="cb-menu-separator"></div>
         <div class="cb-menu-item" data-action="distribute-vertical"><i class="fas fa-arrows-alt-v"></i> ${game.i18n.localize("CLUEBOOK.Board.DistributeVertical")}</div>
+        <div class="cb-menu-separator"></div>
+        <div class="cb-menu-item" data-action="align-top"><i class="fas fa-arrow-up"></i> ${game.i18n.localize("CLUEBOOK.Board.AlignTop")}</div>
+        <div class="cb-menu-item" data-action="align-middle"><i class="fas fa-grip-lines"></i> ${game.i18n.localize("CLUEBOOK.Board.AlignMiddle")}</div>
+        <div class="cb-menu-item" data-action="align-bottom"><i class="fas fa-arrow-down"></i> ${game.i18n.localize("CLUEBOOK.Board.AlignBottom")}</div>
+        <div class="cb-menu-item" data-action="distribute-horizontal"><i class="fas fa-arrows-alt-h"></i> ${game.i18n.localize("CLUEBOOK.Board.DistributeHorizontal")}</div>
         <div class="cb-menu-separator"></div>
         <div class="cb-menu-item" data-action="pin-group"><i class="fas fa-thumbtack"></i> ${game.i18n.localize("CLUEBOOK.Board.PinGroup")}</div>
         <div class="cb-menu-item" data-action="unpin-group"><i class="fas fa-unlock"></i> ${game.i18n.localize("CLUEBOOK.Board.UnpinGroup")}</div>
@@ -1146,6 +1219,43 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
         updates[`flags.ClueBook.data.${item.tab}.${item.id}.boardY`] = currentY;
         currentY += item.h + gap;
       });
+    } else if (action === 'align-top') {
+      const minY = Math.min(...elements.map(item => item.y));
+      elements.forEach(item => {
+        item.y = minY;
+        item.el.style.top = `${minY}px`;
+        updates[`flags.ClueBook.data.${item.tab}.${item.id}.boardY`] = minY;
+      });
+    } else if (action === 'align-bottom') {
+      const maxY = Math.max(...elements.map(item => item.y + item.h));
+      elements.forEach(item => {
+        const newY = maxY - item.h;
+        item.y = newY;
+        item.el.style.top = `${newY}px`;
+        updates[`flags.ClueBook.data.${item.tab}.${item.id}.boardY`] = newY;
+      });
+    } else if (action === 'align-middle') {
+      let minY = Infinity, maxY = -Infinity;
+      elements.forEach(item => {
+        if (item.y < minY) minY = item.y;
+        if (item.y + item.h > maxY) maxY = item.y + item.h;
+      });
+      const centerY = minY + (maxY - minY) / 2;
+      elements.forEach(item => {
+        const newY = Math.round(centerY - item.h / 2);
+        item.y = newY;
+        item.el.style.top = `${newY}px`;
+        updates[`flags.ClueBook.data.${item.tab}.${item.id}.boardY`] = newY;
+      });
+    } else if (action === 'distribute-horizontal') {
+      const sorted = [...elements].sort((a, b) => a.x - b.x);
+      let currentX = sorted[0].x;
+      sorted.forEach(item => {
+        item.x = currentX;
+        item.el.style.left = `${currentX}px`;
+        updates[`flags.ClueBook.data.${item.tab}.${item.id}.boardX`] = currentX;
+        currentX += item.w + gap;
+      });
     } else if (action === 'pin-group') {
       elements.forEach(item => {
         item.isPinned = true;
@@ -1232,9 +1342,14 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
     const existingMenu = document.querySelector('.cb-context-menu');
     if (existingMenu) existingMenu.remove();
 
+    const canPasteInk = BoardInkController.hasClipboard() && BoardInkService.canUserDraw(this.state.activeWorkspace).allowed;
+    const pasteItemHTML = canPasteInk
+      ? `<div class="cb-menu-item" data-tab="paste-ink"><i class="fas fa-paste"></i> ${game.i18n.localize("CLUEBOOK.BoardInk.ContextPaste")}</div><div class="cb-menu-separator"></div>`
+      : "";
     const menu = document.createElement('div');
     menu.className = 'cb-context-menu';
     const rawHTML = `
+      ${pasteItemHTML}
       <div class="cb-menu-item" data-tab="notes"><i class="fas fa-sticky-note"></i> ${game.i18n.localize("CLUEBOOK.Board.CreateNote")}</div>
       <div class="cb-menu-item" data-tab="npc"><i class="fas fa-user"></i> ${game.i18n.localize("CLUEBOOK.Board.CreateNPC")}</div>
       <div class="cb-menu-item" data-tab="locations"><i class="fas fa-map-marker-alt"></i> ${game.i18n.localize("CLUEBOOK.Board.CreateLocation")}</div>
@@ -1276,7 +1391,12 @@ export const ClueBookBoardMixin = (Base) => class extends Base {
       
       const targetTab = actionEl.dataset.tab;
       closeMenu();
-      
+
+      if (targetTab === "paste-ink") {
+        this._boardInkController?.pasteClipboard({ worldPoint: [boardX, boardY] });
+        return;
+      }
+
       const id = foundry.utils.randomID();
       const newEntry = this._getEmptyEntryForTab(targetTab);
       newEntry.sort = 9999;

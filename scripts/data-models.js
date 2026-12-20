@@ -114,7 +114,7 @@ export class ClueBookFolderModel extends foundry.abstract.DataModel {
 }
 
 export const ENTRY_TABS = Object.freeze(["notes", "npc", "locations", "quests", "timeline", "gallery", "labels", "pins"]);
-export const NON_ENTRY_KEYS = new Set(["folders", "links", "board", "search"]);
+export const NON_ENTRY_KEYS = new Set(["folders", "links", "board", "search", "inkMeta"]);
 
 export function isEntryTab(key) {
   return ENTRY_TABS.includes(key);

@@ -1,9 +1,8 @@
-import { ENTRY_TABS, isEntryTab, sanitizeEntryForStorage } from "../data-models.js";
+import { ENTRY_TABS } from "../data-models.js";
 import { WorkspaceRepository } from "../services/workspace-repository.js";
 import { WorkspaceAccessService } from "../services/workspace-access-service.js";
-import { TimeService } from "../services/time-service.js";
 import { ThemeService } from "../services/theme-service.js";
-import { TextEnrichmentService } from "../services/text-enrichment-service.js";
+import { ImportExportService } from "../services/import-export-service.js";
 
 export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
   static async _onExportJSON(event, target) {
@@ -31,7 +30,7 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
     );
 
     const exportPayload = {
-      version: "2.1",
+      version: "2.2",
       workspace: wsName,
       entries: filtered.entries,
       folders: filtered.folders,
@@ -323,6 +322,14 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
           <div class="settings-card">
             <h3><i class="fas fa-mouse-pointer"></i> ${game.i18n.localize("CLUEBOOK.Settings.CategoryInteraction")}</h3>
             <div class="setting-row flex-checkbox">
+              <label for="cb-ws-enable-ink">${game.i18n.localize("CLUEBOOK.Settings.EnableBoardInk")}</label>
+              <div class="cb-toggle">
+                <input type="checkbox" name="enableBoardInk" id="cb-ws-enable-ink" ${(settingsObj.enableBoardInk !== false) ? 'checked' : ''}>
+                <label for="cb-ws-enable-ink"></label>
+              </div>
+            </div>
+
+            <div class="setting-row flex-checkbox">
               <label for="cb-sw-hover">${game.i18n.localize("CLUEBOOK.Settings.HoverHighlight")}</label>
               <div class="cb-toggle">
                 <input type="checkbox" name="theme_hoverHighlight" id="cb-sw-hover" ${(settingsObj.theme?.hoverHighlight !== false) ? 'checked' : ''}>
@@ -365,6 +372,7 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
             if (!newName) return;
 
             const isReadOnly = game.user.isGM ? (form.querySelector('input[name="readOnly"]')?.checked ?? false) : (settingsObj.readOnly ?? false);
+            const enableBoardInk = form.querySelector('input[name="enableBoardInk"]')?.checked ?? true;
             const hideEditBtn = !(form.querySelector('input[name="showBtnEdit"]')?.checked ?? true);
             const hideSendToBoardBtn = !(form.querySelector('input[name="showBtnBoard"]')?.checked ?? true);
             const hideTrackerBtn = !(form.querySelector('input[name="showBtnTrack"]')?.checked ?? true);
@@ -377,6 +385,7 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
             const updatedSettings = {
                 ...settingsObj,
                 readOnly: isReadOnly,
+                enableBoardInk: enableBoardInk,
                 hideEditBtn: hideEditBtn,
                 hideSendToBoardBtn: hideSendToBoardBtn,
                 hideTrackerBtn: hideTrackerBtn,
@@ -549,40 +558,48 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
   static async _onImportJSON(event, target) {
     if (this.state.isReadOnly) return;
 
-    const content = `
+    const wsId = this.state.activeWorkspace || "personal";
+    const isGM = Boolean(game.user?.isGM);
+    const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+
+    const inputContent = `
       <div class="cb-import-json-dialog" style="display: flex; flex-direction: column; gap: 10px;">
-        <p>${game.i18n.localize("CLUEBOOK.AppActions.ImportAIPrompt")}</p>
-        <div style="margin-bottom: 5px;">
-          <input type="file" id="cb-import-file" accept=".json" style="width: 100%;">
+        <p style="margin: 0;">${game.i18n.localize("CLUEBOOK.AppActions.ImportAIPrompt")}</p>
+        <div>
+          <input type="file" id="cb-import-file" accept=".json,.txt" style="width: 100%;">
         </div>
-        <p style="text-align: center; margin: 0; font-weight: bold;">${game.i18n.localize("CLUEBOOK.AppActions.Or")}</p>
-        <textarea id="cb-import-text" style="width: 100%; height: 200px; font-family: monospace;"></textarea>
+        <p style="text-align: center; margin: 0; font-weight: bold; opacity: 0.75;">${game.i18n.localize("CLUEBOOK.AppActions.Or")}</p>
+        <textarea id="cb-import-text" style="width: 100%; height: 220px; font-family: monospace;"></textarea>
       </div>
     `;
 
     const jsonStr = await foundry.applications.api.DialogV2.wait({
-      window: { title: game.i18n.localize("CLUEBOOK.AppActions.ImportAITitle"), resizable: true },
+      classes: ["cluebook-window", "cb-import-input-dialog"],
+      window: { title: game.i18n.localize("CLUEBOOK.AppActions.ImportAITitle"), icon: "fas fa-file-import", resizable: true },
       position: { width: 600, height: "auto" },
-      content: content,
+      content: inputContent,
+      render: (ev, dialog) => {
+        const el = dialog?.element || ev?.target?.element;
+        if (el) ThemeService.applyToElement(el, wsId);
+      },
       buttons: [
         {
           action: "import",
-          label: game.i18n.localize("CLUEBOOK.AppActions.ImportBtn"),
-          icon: "fas fa-file-import",
-          callback: async (event, button, dialog) => {
-            const root = dialog.element || document;
+          label: game.i18n.localize("CLUEBOOK.ImportExport.PreviewBtn"),
+          icon: "fas fa-search",
+          default: true,
+          callback: async (ev, button, dialog) => {
+            const root = dialog?.element || document;
             const fileInput = root.querySelector("#cb-import-file");
             const textInput = root.querySelector("#cb-import-text");
-            
-            if (fileInput && fileInput.files.length > 0) {
-              const file = fileInput.files[0];
-              const text = await file.text();
-              return text;
-            } else if (textInput && textInput.value.trim() !== "") {
-              return textInput.value;
-            } else {
-              return null;
+
+            if (fileInput?.files?.length > 0) {
+              return await fileInput.files[0].text();
             }
+            if (textInput?.value?.trim()) {
+              return textInput.value;
+            }
+            return null;
           }
         },
         {
@@ -598,199 +615,338 @@ export const ClueBookWorkspaceActionsMixin = (Base) => class extends Base {
     if (!jsonStr) return;
 
     try {
-      const parsed = JSON.parse(jsonStr);
-      if (!parsed || (!parsed.entries && !parsed.folders)) {
+      const parsedRes = ImportExportService.cleanAndParseJSON(jsonStr);
+      if (!parsedRes.ok) {
+        console.error("ClueBook | Import JSON parse error:", parsedRes.error);
+        ui.notifications.error(game.i18n.localize("CLUEBOOK.AppActions.ImportJSONError"));
+        return;
+      }
+
+      const parsed = parsedRes.data;
+      const hasRecognizableData = Array.isArray(parsed) || (
+        parsed && typeof parsed === "object" && (
+          parsed.entries !== undefined ||
+          parsed.folders !== undefined ||
+          parsed.links !== undefined ||
+          parsed.tags !== undefined ||
+          ENTRY_TABS.some(t => parsed[t] !== undefined)
+        )
+      );
+
+      if (!hasRecognizableData) {
         ui.notifications.error(game.i18n.localize("CLUEBOOK.AppActions.ImportAIErrorArray"));
         return;
       }
 
-      const isGM = Boolean(game.user?.isGM);
-      const wsId = this.state.activeWorkspace || "personal";
-      const existingSettings = WorkspaceRepository.getSettings(wsId) || {};
-      const existingTags = { ...(existingSettings.tags || {}) };
+      const initialPlan = ImportExportService.planImport(parsed, wsId, { isGM, autoLayout: true });
 
-      const updates = {};
-      const idMap = {}; // oldEntryId -> newEntryId
-      const folderIdMap = {}; // oldFolderId -> newFolderId
-      const tagIdMap = {};
+      if (!initialPlan.hasChanges && initialPlan.warnings.length === 0) {
+        ui.notifications.info(game.i18n.localize("CLUEBOOK.ImportExport.UpToDate"));
+        return;
+      }
 
-      // 1. Process Folders
-      if (parsed.folders) {
-        const incomingFolders = Array.isArray(parsed.folders) ? parsed.folders : Object.values(parsed.folders);
-        for (const rawFolder of incomingFolders) {
-          if (!rawFolder || typeof rawFolder !== "object") continue;
-          const oldFolderId = rawFolder.id || foundry.utils.randomID();
-          const newFolderId = foundry.utils.randomID();
-          folderIdMap[oldFolderId] = newFolderId;
+      const s = initialPlan.summary;
+      const totalCreated = s.entriesCreated + s.foldersCreated + s.tagsCreated + s.linksCreated;
+      const totalUpdated = s.entriesUpdated + s.foldersUpdated + s.tagsUpdated + s.linksUpdated;
+      const totalDeleted = s.entriesDeleted + s.foldersDeleted + s.tagsDeleted + s.linksDeleted;
+      const totalSkipped = s.entriesSkipped + s.foldersSkipped + s.linksSkipped;
 
-          const fClean = foundry.utils.deepClone(rawFolder);
-          delete fClean.id;
-          if (!isGM) {
-            fClean.isHidden = false;
-            fClean.visibleTo = [];
+      const maxPreviewItems = 30;
+      const visibleChanges = initialPlan.changes.slice(0, maxPreviewItems);
+      const hiddenCount = Math.max(0, initialPlan.changes.length - maxPreviewItems);
+
+      const kindMeta = {
+        create: { icon: "fa-plus-circle", cls: "is-create" },
+        update: { icon: "fa-pen-square", cls: "is-update" },
+        delete: { icon: "fa-minus-circle", cls: "is-delete" }
+      };
+
+      const entityLabel = (ch) => {
+        if (ch.entity === "folder") return game.i18n.localize("CLUEBOOK.ImportExport.EntityFolder");
+        if (ch.entity === "tag") return game.i18n.localize("CLUEBOOK.ImportExport.EntityTag");
+        if (ch.entity === "link") return game.i18n.localize("CLUEBOOK.ImportExport.EntityLink");
+        const tabKeyMap = {
+          notes: "CLUEBOOK.Tabs.Notes",
+          npc: "CLUEBOOK.Tabs.NPC",
+          locations: "CLUEBOOK.Tabs.Locations",
+          quests: "CLUEBOOK.Tabs.Quests",
+          timeline: "CLUEBOOK.Tabs.Timeline",
+          gallery: "CLUEBOOK.Tabs.Gallery",
+          labels: "CLUEBOOK.ImportExport.EntityLabel",
+          pins: "CLUEBOOK.ImportExport.EntityPin"
+        };
+        return game.i18n.localize(tabKeyMap[ch.tab] || "CLUEBOOK.Tabs.Notes");
+      };
+
+      const changesListHTML = visibleChanges.map(ch => {
+        const meta = kindMeta[ch.kind] || kindMeta.update;
+        return `
+          <div class="cb-import-diff-item ${meta.cls}">
+            <i class="fas ${meta.icon}"></i>
+            <span class="cb-import-diff-tag">${esc(entityLabel(ch))}</span>
+            <span class="cb-import-diff-title">${esc(ch.title)}</span>
+          </div>
+        `;
+      }).join("");
+
+      const moreHTML = hiddenCount > 0
+        ? `<div class="cb-import-diff-more">${esc(game.i18n.format("CLUEBOOK.ImportExport.PreviewAndMore", { count: hiddenCount }))}</div>`
+        : "";
+
+      const warningsHTML = initialPlan.warnings.length > 0
+        ? `
+          <div class="cb-import-warnings">
+            <div class="cb-import-warnings-title">
+              <i class="fas fa-exclamation-triangle"></i>
+              ${esc(game.i18n.format("CLUEBOOK.ImportExport.PreviewWarningsTitle", { count: initialPlan.warnings.length }))}
+            </div>
+            <ul class="cb-import-warnings-list">
+              ${initialPlan.warnings.map(w => `<li>${esc(w)}</li>`).join("")}
+            </ul>
+          </div>
+        `
+        : "";
+
+      const previewContent = `
+        <div class="cb-import-preview-body">
+          <div class="cb-import-stats">
+            <div class="cb-import-stat is-create">
+              <span class="cb-import-stat-num">+${totalCreated}</span>
+              <span class="cb-import-stat-label">${esc(game.i18n.localize("CLUEBOOK.ImportExport.StatCreated"))}</span>
+            </div>
+            <div class="cb-import-stat is-update">
+              <span class="cb-import-stat-num">~${totalUpdated}</span>
+              <span class="cb-import-stat-label">${esc(game.i18n.localize("CLUEBOOK.ImportExport.StatUpdated"))}</span>
+            </div>
+            <div class="cb-import-stat is-delete">
+              <span class="cb-import-stat-num">-${totalDeleted}</span>
+              <span class="cb-import-stat-label">${esc(game.i18n.localize("CLUEBOOK.ImportExport.StatDeleted"))}</span>
+            </div>
+            <div class="cb-import-stat is-skip">
+              <span class="cb-import-stat-num">${totalSkipped}</span>
+              <span class="cb-import-stat-label">${esc(game.i18n.localize("CLUEBOOK.ImportExport.StatSkipped"))}</span>
+            </div>
+          </div>
+
+          ${initialPlan.hasChanges ? `
+            <div class="cb-import-diff-list cluebook-custom-scrollbar">
+              ${changesListHTML}
+              ${moreHTML}
+            </div>
+          ` : `
+            <p class="cb-import-no-changes">${esc(game.i18n.localize("CLUEBOOK.ImportExport.UpToDate"))}</p>
+          `}
+
+          ${warningsHTML}
+
+          ${initialPlan.hasChanges ? `
+            <label class="cb-import-option-row">
+              <input type="checkbox" id="cb-import-autolayout" checked>
+              <span>${esc(game.i18n.localize("CLUEBOOK.ImportExport.AutoLayoutOption"))}</span>
+            </label>
+          ` : ""}
+        </div>
+      `;
+
+      const buttons = [];
+      if (initialPlan.hasChanges) {
+        buttons.push({
+          action: "apply",
+          label: game.i18n.localize("CLUEBOOK.ImportExport.ApplyBtn"),
+          icon: "fas fa-check",
+          default: true,
+          callback: (ev, button, dialog) => {
+            const root = dialog?.element || document;
+            const autoLayoutChecked = root.querySelector("#cb-import-autolayout")?.checked ?? true;
+            return { apply: true, autoLayout: autoLayoutChecked };
           }
-          updates[`flags.ClueBook.data.folders.${newFolderId}`] = fClean;
-        }
+        });
+      }
+      buttons.push({
+        action: "cancel",
+        label: game.i18n.localize("CLUEBOOK.AppActions.Cancel"),
+        icon: "fas fa-times",
+        callback: () => null
+      });
+
+      const decision = await foundry.applications.api.DialogV2.wait({
+        classes: ["cluebook-window", "cb-import-preview-dialog"],
+        window: {
+          title: game.i18n.localize("CLUEBOOK.ImportExport.PreviewTitle"),
+          icon: "fas fa-list-check",
+          resizable: true
+        },
+        position: { width: 560, height: "auto" },
+        content: previewContent,
+        render: (ev, dialog) => {
+          const el = dialog?.element || ev?.target?.element;
+          if (el) ThemeService.applyToElement(el, wsId);
+        },
+        buttons,
+        rejectClose: false
+      });
+
+      if (!decision?.apply) return;
+
+      const finalPlan = decision.autoLayout
+        ? initialPlan
+        : ImportExportService.planImport(parsed, wsId, { isGM, autoLayout: false });
+
+      if (!finalPlan.hasChanges) {
+        ui.notifications.info(game.i18n.localize("CLUEBOOK.ImportExport.UpToDate"));
+        return;
       }
 
-      // 2. Process Tags
-      if (parsed.tags) {
-        const incomingTags = Array.isArray(parsed.tags) ? parsed.tags : Object.values(parsed.tags);
-        for (const t of incomingTags) {
-          if (!t) continue;
-          const tagName = typeof t === "string" ? t.trim() : (t.name ? t.name.trim() : "");
-          if (!tagName) continue;
+      ImportExportService.saveRollbackSnapshot(wsId, {
+        rollbackUpdates: finalPlan.rollbackUpdates,
+        summary: finalPlan.summary
+      });
 
-          let match = Object.values(existingTags).find(ex => ex && ex.name?.toLowerCase() === tagName.toLowerCase());
-          if (match) {
-            if (typeof t === "object" && t.id) tagIdMap[t.id] = match.id;
-            tagIdMap[tagName] = match.id;
-          } else {
-            const newTagId = (typeof t === "object" && t.id) ? t.id : foundry.utils.randomID();
-            const tagObj = {
-              id: newTagId,
-              name: tagName,
-              color: (typeof t === "object" && t.color) ? t.color : "#7b61ff",
-              isSecret: isGM && typeof t === "object" && t.isSecret ? true : false
-            };
-            existingTags[newTagId] = tagObj;
-            if (typeof t === "object" && t.id) tagIdMap[t.id] = newTagId;
-            tagIdMap[tagName] = newTagId;
-            updates[`flags.ClueBook.settings.tags.${newTagId}`] = tagObj;
-          }
-        }
-      }
+      await WorkspaceRepository.updatePaths(wsId, finalPlan.updates, { skipUndo: true });
 
-      // 3. Process Entries
-      const entriesList = Array.isArray(parsed.entries) ? parsed.entries : Object.values(parsed.entries || {});
-      for (const entry of entriesList) {
-        if (!entry || typeof entry !== "object") continue;
-        const tab = entry.tab || entry.type || "notes";
-        if (!isEntryTab(tab)) continue;
-
-        const tempId = entry.id;
-        const newEntryId = foundry.utils.randomID();
-        if (tempId) idMap[tempId] = newEntryId;
-
-        // Resolve tags on entries
-        if (entry.tags && Array.isArray(entry.tags)) {
-          const resolvedTags = [];
-          for (const rawTag of entry.tags) {
-            if (!rawTag) continue;
-            const tagStr = String(rawTag).trim();
-            if (!tagStr) continue;
-
-            if (tagIdMap[tagStr]) {
-              resolvedTags.push(tagIdMap[tagStr]);
-            } else if (existingTags[tagStr]) {
-              resolvedTags.push(tagStr);
-            } else {
-              let match = Object.values(existingTags).find(ex => ex && ex.name?.toLowerCase() === tagStr.toLowerCase());
-              if (match) {
-                tagIdMap[tagStr] = match.id;
-                resolvedTags.push(match.id);
-              } else {
-                const newTagId = foundry.utils.randomID();
-                const colors = ["#7b61ff", "#2196f3", "#4caf50", "#ff9800", "#e91e63", "#00bcd4"];
-                const randomColor = colors[Math.floor(Math.random() * colors.length)];
-                const tagObj = {
-                  id: newTagId,
-                  name: tagStr,
-                  color: randomColor,
-                  isSecret: false
-                };
-                existingTags[newTagId] = tagObj;
-                tagIdMap[tagStr] = newTagId;
-                updates[`flags.ClueBook.settings.tags.${newTagId}`] = tagObj;
-                resolvedTags.push(newTagId);
-              }
-            }
-          }
-          entry.tags = resolvedTags;
-        }
-
-        // Remap folderId if folder was imported
-        if (entry.folderId && folderIdMap[entry.folderId]) {
-          entry.folderId = folderIdMap[entry.folderId];
-        }
-
-        // Strip GM secrets if player
-        if (!isGM) {
-          entry.gmNotes = "";
-          entry.isHidden = false;
-          entry.visibleTo = [];
-        }
-
-        const sanitized = sanitizeEntryForStorage(tab, entry);
-        updates[`flags.ClueBook.data.${tab}.${newEntryId}`] = sanitized;
-      }
-
-      // 4. Process Links
-      const incomingLinks = Array.isArray(parsed.links) ? parsed.links : Object.values(parsed.links || {});
-      for (const link of incomingLinks) {
-        if (!link?.source || !link?.target) continue;
-        const s = idMap[link.source] || link.source;
-        const t = idMap[link.target] || link.target;
-        if (s && t) {
-          const [a, b] = [s, t].sort();
-          const linkId = `${a}_${b}`;
-          updates[`flags.ClueBook.data.links.${linkId}`] = {
-            source: s,
-            target: t,
-            label: link.label || "",
-            style: link.style || "solid",
-            color: link.color || ""
-          };
-        }
-      }
-
-      // 5. Remap internal @mention UUIDs / IDs in text fields
-      for (const [key, entryVal] of Object.entries(updates)) {
-        if (entryVal && typeof entryVal === "object" && key.startsWith("flags.ClueBook.data.") && !key.startsWith("flags.ClueBook.data.links.") && !key.startsWith("flags.ClueBook.data.folders.")) {
-          ['text', 'note', 'event', 'gmNotes', 'subtitle', 'owner', 'location', 'attitude'].forEach(field => {
-            if (entryVal[field] && typeof entryVal[field] === 'string') {
-              entryVal[field] = TextEnrichmentService.remapMentionIds(entryVal[field], idMap);
-            }
-          });
-        }
-      }
-
-      // 6. Single batched update
-      await WorkspaceRepository.updatePaths(this.state.activeWorkspace, updates);
-      ui.notifications.info(game.i18n.format("CLUEBOOK.AppActions.ImportSuccess", { count: entriesList.length }));
-      this.render({ parts: ["content"] });
-
+      const fs = finalPlan.summary;
+      ui.notifications.info(game.i18n.format("CLUEBOOK.ImportExport.ImportAppliedSummary", {
+        created: fs.entriesCreated + fs.foldersCreated + fs.tagsCreated + fs.linksCreated,
+        updated: fs.entriesUpdated + fs.foldersUpdated + fs.tagsUpdated + fs.linksUpdated,
+        deleted: fs.entriesDeleted + fs.foldersDeleted + fs.tagsDeleted + fs.linksDeleted,
+        skipped: fs.entriesSkipped + fs.foldersSkipped + fs.linksSkipped
+      }));
+      this.render({ parts: ["tabs", "content"] });
     } catch (err) {
-      console.error(err);
+      console.error("ClueBook | Import error:", err);
       ui.notifications.error(game.i18n.localize("CLUEBOOK.AppActions.ImportJSONError"));
     }
   }
 
-  static async _onCopyDataFormat(event, target) {
-    let calendarInfo = "";
-    if (TimeService.isActive()) {
-      const currentTs = game.time.worldTime;
-      const fmt = TimeService.formatTimestamp(game.time.worldTime);
-      calendarInfo = game.i18n.format("CLUEBOOK.AppActions.AIPromptCalendarActive", {
-        date: fmt.date,
-        time: fmt.time,
-        currentTs: currentTs
-      });
-    } else {
-      calendarInfo = game.i18n.localize("CLUEBOOK.AppActions.AIPromptCalendarInactive");
+  static async _onRollbackImport(event, target) {
+    if (this.state.isReadOnly) return;
+
+    const wsId = this.state.activeWorkspace || "personal";
+    const snapshot = ImportExportService.getRollbackSnapshot(wsId);
+    if (!snapshot) {
+      ui.notifications.warn(game.i18n.localize("CLUEBOOK.ImportExport.NoRollbackAvailable"));
+      return;
     }
 
-    const gmNotesFieldText = game.user.isGM ? game.i18n.localize("CLUEBOOK.AppActions.AIPromptGMNotes") : '';
-
-    const formatText = game.i18n.format("CLUEBOOK.AppActions.AIPrompt", {
-      calendarInfo: calendarInfo,
-      gmNotesFieldText: gmNotesFieldText
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      classes: ["cluebook-window"],
+      window: { title: game.i18n.localize("CLUEBOOK.ImportExport.RollbackTitle"), icon: "fas fa-history" },
+      content: `<p>${game.i18n.localize("CLUEBOOK.ImportExport.RollbackConfirm")}</p>`,
+      render: (ev, dialog) => {
+        const el = dialog?.element || ev?.target?.element;
+        if (el) ThemeService.applyToElement(el, wsId);
+      },
+      rejectClose: false
     });
+    if (!confirmed) return;
+
     try {
+      await WorkspaceRepository.updatePaths(wsId, snapshot.rollbackUpdates, { skipUndo: true });
+      ImportExportService.clearRollbackSnapshot(wsId);
+      ui.notifications.info(game.i18n.localize("CLUEBOOK.ImportExport.RollbackDone"));
+      this.render({ parts: ["tabs", "content"] });
+    } catch (err) {
+      console.error("ClueBook | Import rollback error:", err);
+      ui.notifications.error(game.i18n.localize("CLUEBOOK.ImportExport.RollbackError"));
+    }
+  }
+
+  static async _onCopyDataFormat(event, target) {
+    const wsId = this.state.activeWorkspace || "personal";
+    const targetInfo = WorkspaceRepository.resolveTarget(wsId);
+    const data = targetInfo.canRead ? WorkspaceRepository.getData(wsId) : {};
+    const settings = targetInfo.canRead ? WorkspaceRepository.getSettings(wsId) : {};
+    const filtered = targetInfo.canRead
+      ? WorkspaceAccessService.filterWorkspaceExport(data, settings, game.user, Boolean(targetInfo.isShared))
+      : { entries: [], folders: [], links: [], tags: [] };
+    const entryCount = filtered.entries.length;
+    const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+
+    const content = `
+      <div class="cb-format-dialog-body">
+        <p class="cb-format-intro">${esc(game.i18n.localize("CLUEBOOK.ImportExport.FormatDialogHint"))}</p>
+        <div class="cb-format-modes">
+          <label class="cb-format-option">
+            <input type="radio" name="cbFormatMode" value="full" checked>
+            <div class="cb-format-option-text">
+              <div class="cb-format-option-title">
+                <i class="fas fa-project-diagram"></i>
+                ${esc(game.i18n.localize("CLUEBOOK.ImportExport.ModeFullTitle"))}
+              </div>
+              <div class="cb-format-option-desc">${esc(game.i18n.localize("CLUEBOOK.ImportExport.ModeFullDesc"))}</div>
+            </div>
+          </label>
+          <label class="cb-format-option">
+            <input type="radio" name="cbFormatMode" value="cardsOnly">
+            <div class="cb-format-option-text">
+              <div class="cb-format-option-title">
+                <i class="fas fa-sticky-note"></i>
+                ${esc(game.i18n.localize("CLUEBOOK.ImportExport.ModeCardsOnlyTitle"))}
+              </div>
+              <div class="cb-format-option-desc">${esc(game.i18n.localize("CLUEBOOK.ImportExport.ModeCardsOnlyDesc"))}</div>
+            </div>
+          </label>
+        </div>
+
+        <label class="cb-format-context-toggle ${entryCount === 0 ? "is-disabled" : ""}">
+          <input type="checkbox" id="cb-format-include-context" ${entryCount === 0 ? "disabled" : ""}>
+          <div class="cb-format-context-text">
+            <span class="cb-format-context-title">${esc(game.i18n.format("CLUEBOOK.ImportExport.IncludeBoardContext", { count: entryCount }))}</span>
+            <span class="cb-format-context-desc">${esc(game.i18n.localize("CLUEBOOK.ImportExport.IncludeBoardContextHint"))}</span>
+          </div>
+        </label>
+      </div>
+    `;
+
+    const choice = await foundry.applications.api.DialogV2.wait({
+      classes: ["cluebook-window", "cb-format-dialog"],
+      window: {
+        title: game.i18n.localize("CLUEBOOK.ImportExport.FormatDialogTitle"),
+        icon: "fas fa-code",
+        resizable: false
+      },
+      position: { width: 500, height: "auto" },
+      content,
+      render: (ev, dialog) => {
+        const el = dialog?.element || ev?.target?.element;
+        if (el) ThemeService.applyToElement(el, wsId);
+      },
+      buttons: [
+        {
+          action: "copy",
+          label: game.i18n.localize("CLUEBOOK.AppActions.CopyToClipboard"),
+          icon: "fas fa-clipboard",
+          default: true,
+          callback: (ev, button, dialog) => {
+            const root = dialog?.element || document;
+            const mode = root.querySelector('input[name="cbFormatMode"]:checked')?.value || "full";
+            const includeBoardContext = Boolean(root.querySelector("#cb-format-include-context")?.checked);
+            return { mode, includeBoardContext };
+          }
+        },
+        {
+          action: "cancel",
+          label: game.i18n.localize("CLUEBOOK.AppActions.Cancel"),
+          icon: "fas fa-times",
+          callback: () => null
+        }
+      ],
+      rejectClose: false
+    });
+
+    if (!choice) return;
+
+    try {
+      const formatText = ImportExportService.buildPrompt({
+        mode: choice.mode,
+        includeBoardContext: choice.includeBoardContext,
+        wsId,
+        isGM: Boolean(game.user?.isGM)
+      });
       game.clipboard.copyPlainText(formatText);
       ui.notifications.info(game.i18n.localize("CLUEBOOK.AppActions.FormatCopied"));
     } catch (err) {
-      console.error(err);
+      console.error("ClueBook | Copy data format error:", err);
       ui.notifications.error(game.i18n.localize("CLUEBOOK.AppActions.FormatCopyError"));
     }
   }

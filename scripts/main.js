@@ -1,6 +1,7 @@
 import { ClueBookApp } from "./app.js";
 import { ClueBookSocket } from "./socket.js";
 import { ClueBookOverlay } from "./overlay.js";
+import { ClueBookWhatsNewDialog } from "./whats-new-dialog.js";
 import { TrackerWidget } from "./tracker.js";
 import { TimeService } from "./services/time-service.js";
 import { ThemeService } from "./services/theme-service.js";
@@ -300,6 +301,12 @@ Hooks.once("init", async () => {
           console.error("ClueBook | resetWidgetPositions error:", err);
         }
       },
+
+      /**
+       * Opens the What's New release highlights dialog.
+       * @param {{ workspaceId?: string|null, force?: boolean }} [options={}]
+       */
+      showWhatsNew: (options = {}) => ClueBookWhatsNewDialog.show({ force: true, ...options }),
 
       ThemeService,
       TextEnrichmentService,
@@ -636,7 +643,17 @@ Hooks.on("updateUser", (user, updateData) => {
 Hooks.on("updateJournalEntry", (journal, data, options, userId) => {
   try {
     if (clueBookApp && clueBookApp.rendered && journal.id === clueBookApp.state.activeWorkspace) {
-      if ((userId !== game.user.id || options?.cluebookProxy) && !clueBookApp.state.editingEntryId) {
+      const cbFlags = data?.flags?.ClueBook;
+      const onlyInkMetaChanged = Boolean(
+        cbFlags &&
+        Object.keys(cbFlags).length === 1 &&
+        cbFlags.data &&
+        Object.keys(cbFlags.data).length === 1 &&
+        Object.prototype.hasOwnProperty.call(cbFlags.data, "inkMeta")
+      );
+      if (onlyInkMetaChanged && clueBookApp.state.activeTab === "board" && clueBookApp._boardInkController) {
+        clueBookApp._boardInkController.syncMetaVersion();
+      } else if ((userId !== game.user.id || options?.cluebookProxy) && !clueBookApp.state.editingEntryId) {
         const activeEl = document.activeElement;
         if (!(activeEl && clueBookApp.element?.contains(activeEl) && ["INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName))) {
           if (clueBookApp.state.isBoardInteracting) {

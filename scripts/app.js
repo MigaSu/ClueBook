@@ -9,10 +9,12 @@ import { TextEnrichmentService } from "./services/text-enrichment-service.js";
 import { UIService } from "./services/ui-service.js";
 import { WorkspaceRepository } from "./services/workspace-repository.js";
 import { WorkspaceAccessService } from "./services/workspace-access-service.js";
+import { ImportExportService } from "./services/import-export-service.js";
 import { MentionAutocompleteController } from "./services/mention-autocomplete.js";
 import { ClueBookDataMixin } from "./app-data.js";
 import { ClueBookBoardMixin } from "./app-board.js";
 import { ClueBookTagManager } from "./tag-manager.js";
+import { ClueBookWhatsNewDialog } from "./whats-new-dialog.js";
 
 import { ClueBookEntryActionsMixin } from "./actions/entry-actions.js";
 import { ClueBookWorkspaceActionsMixin } from "./actions/workspace-actions.js";
@@ -182,6 +184,7 @@ export class ClueBookApp extends BaseApp {
       jumpToLinked: ClueBookApp._onJumpToLinked,
       jumpToTab: ClueBookApp._onJumpToTab,
       importJSON: ClueBookApp._onImportJSON,
+      rollbackImport: ClueBookApp._onRollbackImport,
       copyDataFormat: ClueBookApp._onCopyDataFormat,
       exportJSON: ClueBookApp._onExportJSON,
       activateScene: ClueBookApp._onActivateScene,
@@ -203,6 +206,8 @@ export class ClueBookApp extends BaseApp {
       toggleFavoriteWorkspace: ClueBookApp._onToggleFavoriteWorkspace,
       filterSearchCategory: ClueBookApp._onFilterSearchCategory,
       resetWidgetPositions: ClueBookApp._onResetWidgetPositions,
+      resetDefaultBoardBg: ClueBookApp._onResetDefaultBoardBg,
+      openWhatsNew: ClueBookApp._onOpenWhatsNew,
       openBoardToc: ClueBookApp._onOpenBoardToc,
       undo: ClueBookApp._onUndoAction
     }
@@ -348,6 +353,8 @@ export class ClueBookApp extends BaseApp {
       followBoardTheme: true,
       useCustomAccent: false,
       accent: "#7b61ff",
+      defaultBoardBg: "",
+      defaultBoardGrid: "dots",
       widgetColor: "#7b61ff",
       widgetColor2: "#4527a0",
       opacity: 85,
@@ -644,10 +651,18 @@ export class ClueBookApp extends BaseApp {
     context.favoriteWorkspaces = favoriteWorkspaces;
     context.isFavoriteActiveWorkspace = favoriteWorkspaces.includes(this.state.activeWorkspace);
     context.workspaces = availableWorkspaces;
+
+    const rollbackSnap = ImportExportService.getRollbackSnapshot(this.state.activeWorkspace || "personal");
+    context.hasImportRollback = Boolean(rollbackSnap);
+    context.importRollbackTime = rollbackSnap
+      ? new Date(rollbackSnap.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : "";
   }
 
   async _prepareWorkspaceData(context) {
     let data = this._getWorkspaceData();
+    context.hasBoardInk = Boolean((data?.inkMeta?.count || 0) > 0);
+    context.boardInkEnabled = WorkspaceRepository.getSettings(this.state.activeWorkspace)?.enableBoardInk !== false;
 
     if (this.state.activeWorkspace === "personal") {
       context.workspaceName = game.user.getFlag("ClueBook", "personalWorkspaceName") || game.i18n.localize("CLUEBOOK.Workspace.Personal");
@@ -714,6 +729,8 @@ export class ClueBookApp extends BaseApp {
     context.isWorkspaces = this.state.activeTab === "workspaces";
     context.settings = currentSettings;
     context.resolvedTheme = ThemeService.resolveTheme(this.state.activeWorkspace);
+    context.isDefaultThemeSelected = context.resolvedTheme.personalPreset === "default";
+    context.defaultBoardBgInputValue = currentSettings.theme.defaultBoardBg || "#181a24";
     context.availableThemes = ThemeService.getAvailableThemes().map(t => ({
       ...t,
       isSelected: t.id === context.resolvedTheme.personalPreset,
@@ -1282,6 +1299,10 @@ export class ClueBookApp extends BaseApp {
 
   _onClose(options) {
     this.flushDebouncedSaves();
+    if (this._boardInkController) {
+      this._boardInkController.destroy();
+      this._boardInkController = null;
+    }
     super._onClose(options);
     if (this._outsideClickHandler) {
       document.removeEventListener('mousedown', this._outsideClickHandler);
@@ -1347,6 +1368,20 @@ export class ClueBookApp extends BaseApp {
 
   _onRender(context, options) {
     super._onRender(context, options);
+
+    if (!this._whatsNewChecked) {
+      this._whatsNewChecked = true;
+      setTimeout(() => {
+        if (this.rendered) {
+          ClueBookWhatsNewDialog.maybeShow({ workspaceId: this.state.activeWorkspace });
+        }
+      }, 120);
+    }
+
+    if (this.state.activeTab !== "board" && this._boardInkController) {
+      this._boardInkController.destroy();
+      this._boardInkController = null;
+    }
 
     const html = this.element;
 
@@ -1454,6 +1489,7 @@ export class ClueBookApp extends BaseApp {
           this.state.selectedEntryId = null;
           this.state.selectedEntries.clear();
           html.querySelectorAll('.cluebook-entry.is-selected').forEach(el => el.classList.remove('is-selected'));
+          this._boardInkController?.clearSelection();
           this._updateSelectionHUD();
         }
       });
@@ -1783,6 +1819,7 @@ export class ClueBookApp extends BaseApp {
         this.state.selectedEntries.clear();
         this.state.selectedEntryId = null;
         html.querySelectorAll('.cluebook-entry.is-selected').forEach(el => el.classList.remove('is-selected'));
+        this._boardInkController?.clearSelection();
         this._updateSelectionHUD();
       });
     }
@@ -2291,6 +2328,17 @@ export class ClueBookApp extends BaseApp {
   async _switchWorkspace(workspaceId) {
     if (!workspaceId || this.state.activeWorkspace === workspaceId) return;
     this.flushDebouncedSaves();
+    if (this._boardInkController) {
+      this._boardInkController.destroy();
+      this._boardInkController = null;
+    }
+    if (this._boardInkUiState) {
+      this._boardInkUiState.active = false;
+      if (!this._boardInkUiState.userPickedColor) {
+        const nextTheme = ThemeService.resolveTheme(workspaceId)?.id;
+        this._boardInkUiState.color = nextTheme === "fantasy" ? "#1c1c1e" : "#f8fafc";
+      }
+    }
     this.state.activeWorkspace = workspaceId;
     this.state.camera = null;
     this.state.editingEntryId = null;
@@ -2477,6 +2525,10 @@ export class ClueBookApp extends BaseApp {
 
   async _onUndo() {
     if (this.state.isReadOnly) return;
+    if (this._boardInkController?.isDrawModeActive()) {
+      this._boardInkController.undo();
+      return;
+    }
     const wsId = this.state.activeWorkspace || "personal";
     const patch = UndoService.popUndoPatch(wsId);
     if (!patch || Object.keys(patch).length === 0) {
@@ -2491,6 +2543,18 @@ export class ClueBookApp extends BaseApp {
   static async _onUndoAction(event, target) {
     if (event?.preventDefault) event.preventDefault();
     await this._onUndo();
+  }
+
+  static async _onResetDefaultBoardBg(event, target) {
+    if (event?.preventDefault) event.preventDefault();
+    await game.user.update({ "flags.ClueBook.settings.theme.defaultBoardBg": "" });
+    ThemeService.syncAllRoots(this.state.activeWorkspace);
+    this.render({ parts: ["content"] });
+  }
+
+  static _onOpenWhatsNew(event) {
+    if (event?.preventDefault) event.preventDefault();
+    ClueBookWhatsNewDialog.show({ workspaceId: this.state.activeWorkspace, force: true });
   }
 
 }

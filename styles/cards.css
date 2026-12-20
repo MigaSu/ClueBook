@@ -300,17 +300,35 @@
 }
 
 .cluebook-window .cluebook-entry.is-gallery-card.frame-frameless {
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   border-radius: 4px;
+  min-height: 0;
   overflow: visible;
+}
+.cluebook-window .cluebook-entry.is-gallery-card.frame-frameless:not(.is-editing):hover {
+  box-shadow: none !important;
+}
+.cluebook-window .board-canvas .cluebook-entry.is-gallery-card.frame-frameless:not(.is-editing):hover {
+  outline: 1px dashed rgba(255, 255, 255, 0.28);
+  outline-offset: 2px;
 }
 .cluebook-window .cluebook-entry.is-gallery-card.frame-frameless .entry-content {
   padding: 0;
   background: transparent;
   box-shadow: none;
   border: none;
+  min-height: 0;
+}
+.cluebook-window .board-canvas .cluebook-entry.is-gallery-card.frame-frameless .entry-content {
+  min-width: 48px;
+  min-height: 36px;
+  resize: none;
+}
+.cluebook-window .board-canvas .cluebook-entry.is-gallery-card.frame-frameless:hover .entry-content,
+.cluebook-window .board-canvas .cluebook-entry.is-gallery-card.frame-frameless.is-selected .entry-content {
+  resize: both;
 }
 
 .cluebook-window .cluebook-entry.is-gallery-card.frame-frameless .sticky-pin,

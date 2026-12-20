@@ -2,6 +2,28 @@
 
 All notable changes, refactoring, and bug fixes are documented in this file.
 
+## [2.3.0] - 2026-12-20
+
+### ✏️ Board Vector Ink Layer (`BoardInkController` & `BoardInkService`)
+* **Lightweight On-Board Drawing:** Draw directly on the board with Pen (`Shift` for straight lines), Line (`Shift` for 15° snap), semi-transparent Highlighter, Eraser, and Select & Move (unified lasso with cards + ink-only drag), 8 circular swatches + custom color picker (no undo/socket spam while dragging), and an "Above / Below cards" layer toggle.
+* **Compact Disk Storage:** Strokes are simplified with RDP (`epsilon: 0.9`) and delta-encoded into `worlds/<world>/cluebook-gallery/ink_<boardId>.json`, keeping Foundry DB flags tiny (`inkMeta` ~100 bytes).
+* **Shortcuts & Clipboard:** Full `Ctrl+Z` (EN/RU) undo support, `Ctrl+C`/`Ctrl+V` (EN/RU) cross-board copy/paste (safe alongside OS image paste), and `Delete`/`Backspace` confirmation dialog.
+* **Safety & Per-Board Controls:** Moved "Clear All Drawings" into the `⋮` overflow menu (GM/creator only), blocks player drawing when the GM is offline with a status hint, adds a per-board `enableBoardInk` toggle, and syncs all 5 theme textures with board pan/zoom.
+
+### 📥 Smart JSON Import v2.2 & 2-Mode AI Format Generator (`ImportExportService`)
+* **Variant A Partial Merge (No Duplicates):** Re-importing updates only changed cards and stops duplicating existing cards on the board.
+* **Link New Entries to Existing Cards:** Supports importing only new entries referencing existing cards, `@[Name]`/`@[id|Label]` mention resolution, folder/tag/link deduplication, and non-overlapping board auto-layout.
+* **Preview, Rollback & 2 AI Prompt Modes:** Added a 2-step import preview dialog, an isolated import rollback snapshot (separate from `Ctrl+Z`), and format generation with or without links.
+
+### 🎨 Default Theme Board Background & Adaptive Grid
+* Added custom board background color (with auto-contrast grid tone and reset button) and grid selector (`None`, `Dots`, `Squares`) for the Default theme.
+* **Adaptive Zoom LOD:** Grid spacing automatically doubles at low zoom levels (`--cb-board-grid-zoom`) to keep dots and squares crisp and clutter-free.
+
+### ✨ Row Alignment, One-Time "What's New" Dialog & Stability Fixes
+* **Row Alignment:** Added horizontal alignment actions (`align-top`, `align-middle`, `align-bottom`, and `distribute-horizontal`) on the whiteboard.
+* **One-Time "What's New" Popup (`ClueBookWhatsNewDialog`):** Opens automatically once per user when opening ClueBook after updating to a new version, records `lastSeenVersion` upon closing, and can be reopened anytime from Settings or `api.showWhatsNew()`.
+* **Polish & Fixes:** Hides empty-state overlay when drawings exist; removes the stray toolbar on the Workspaces tab; fixes controller leaks on tab switches, Live Sync interruptions during drawing, `flushSave` race conditions, workspace-switch state resets, and includes drawings in `recenterBoard` bounds.
+
 ## [2.2.0] - 2026-12-19
 
 ### 🎨 Atmospheric Theme Engine & 5 Handcrafted Visual Presets

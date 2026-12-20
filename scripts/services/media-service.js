@@ -174,4 +174,112 @@ export class MediaService {
       });
     }
   }
+
+  static #INK_FILENAME_RE = /^ink_[a-zA-Z0-9_-]+\.json$/;
+  static #MAX_INK_JSON_LENGTH = 4 * 1024 * 1024; // 4 MB safety cap
+
+  /**
+   * Uploads a board ink vector JSON file into worlds/[world-id]/cluebook-gallery/.
+   * Uses { notify: false } silently for GM, or routes via activeGM socket proxy for players.
+   * @param {string} filename
+   * @param {string} jsonStr
+   * @returns {Promise<string|null>} Relative file path or null on failure
+   */
+  static async uploadInkJson(filename, jsonStr) {
+    if (!MediaService.#INK_FILENAME_RE.test(filename || "")) {
+      throw new Error(`Invalid ink filename: ${filename}`);
+    }
+    if (typeof jsonStr !== "string" || jsonStr.length > MediaService.#MAX_INK_JSON_LENGTH) {
+      throw new Error("Ink JSON payload is invalid or exceeds size limit.");
+    }
+
+    const FP = MediaService.#FilePicker;
+    const targetDir = MediaService.folderPath;
+
+    if (game.user?.isGM) {
+      await MediaService.ensureDirectory();
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const file = new File([blob], filename, { type: "application/json" });
+      const response = await FP.upload("data", targetDir, file, {}, { notify: false });
+      return response?.path || `${targetDir}/${filename}`;
+    }
+
+    if (!game.users?.activeGM) {
+      return null;
+    }
+
+    return await MediaService.#uploadInkViaSocket(filename, jsonStr);
+  }
+
+  static async #uploadInkViaSocket(filename, jsonStr) {
+    return new Promise((resolve, reject) => {
+      const requestId = foundry.utils.randomID();
+
+      const onSocket = (data) => {
+        if (data?.action === "inkUploadComplete" && data.requestId === requestId) {
+          clearTimeout(timeout);
+          game.socket.off("module.ClueBook", onSocket);
+          if (data.path) resolve(data.path);
+          else reject(new Error(data.error || "Ink upload failed"));
+        }
+      };
+
+      const timeout = setTimeout(() => {
+        game.socket.off("module.ClueBook", onSocket);
+        reject(new Error("Ink upload timed out"));
+      }, 15000);
+
+      game.socket.on("module.ClueBook", onSocket);
+
+      game.socket.emit("module.ClueBook", {
+        action: "uploadInkJson",
+        senderId: game.user?.id,
+        requestId,
+        filename,
+        jsonStr
+      });
+    });
+  }
+
+  /**
+   * Handle GM-side socket request to save a board ink vector JSON file safely.
+   * @param {{ senderId?: string, requestId?: string, filename?: string, jsonStr?: string }} payload
+   */
+  static async handleSocketInkUpload({ senderId, requestId, filename, jsonStr }) {
+    const isActiveGM = game.user?.isGM && (game.users?.activeGM ? game.users.activeGM.isSelf : true);
+    if (!isActiveGM || !requestId) return;
+
+    const FP = MediaService.#FilePicker;
+    try {
+      if (senderId && !game.users.has(senderId)) {
+        throw new Error("Invalid uploader user");
+      }
+      if (!MediaService.#INK_FILENAME_RE.test(filename || "")) {
+        throw new Error("Invalid ink filename");
+      }
+      if (typeof jsonStr !== "string" || jsonStr.length > MediaService.#MAX_INK_JSON_LENGTH) {
+        throw new Error("Invalid or oversized ink JSON payload");
+      }
+
+      await MediaService.ensureDirectory();
+      const targetDir = MediaService.folderPath;
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const file = new File([blob], filename, { type: "application/json" });
+      const uploadRes = await FP.upload("data", targetDir, file, {}, { notify: false });
+
+      game.socket.emit("module.ClueBook", {
+        action: "inkUploadComplete",
+        requestId,
+        path: uploadRes?.path || `${targetDir}/${filename}`
+      });
+    } catch (err) {
+      console.error("ClueBook | GM Socket Ink Upload error:", err);
+      game.socket.emit("module.ClueBook", {
+        action: "inkUploadComplete",
+        requestId,
+        path: null,
+        error: err.message
+      });
+    }
+  }
 }
